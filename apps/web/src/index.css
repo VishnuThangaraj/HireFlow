@@ -1,0 +1,125 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --hf-canvas: #f6f4ed;
+  --hf-surface: #ffffff;
+  --hf-recessed: #ece9df;
+  --hf-deep: #e2ded2;
+  --hf-ink: #141413;
+  --hf-ink-secondary: #474642;
+  --hf-ink-muted: #5c5a54;
+  --hf-accent: #f5b700;
+  --hf-accent-hover: #e2a800;
+  --hf-accent-ink: #141413;
+  --hf-border: #141413;
+  --hf-border-soft: rgba(20, 20, 19, 0.16);
+  --hf-shadow-sm: 2px 2px 0 0 #141413;
+  --hf-shadow-md: 4px 4px 0 0 #141413;
+  --hf-shadow-lg: 6px 6px 0 0 #141413;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --hf-canvas: #131417;
+  --hf-surface: #1b1d22;
+  --hf-recessed: #181a1f;
+  --hf-deep: #0f1013;
+  --hf-ink: #f2f0e8;
+  --hf-ink-secondary: #c6c3b8;
+  --hf-ink-muted: #9e9b91;
+  --hf-accent: #f5c438;
+  --hf-accent-hover: #f7cf59;
+  --hf-accent-ink: #131417;
+  --hf-border: #e5e1d5;
+  --hf-border-soft: rgba(242, 240, 232, 0.16);
+  --hf-shadow-sm: 2px 2px 0 0 #070809;
+  --hf-shadow-md: 4px 4px 0 0 #070809;
+  --hf-shadow-lg: 6px 6px 0 0 #070809;
+}
+
+body {
+  font-family: "Space Grotesk", system-ui, -apple-system, sans-serif;
+  background-color: var(--hf-canvas);
+  color: var(--hf-ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+}
+
+.font-mono-label {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Accessible high-contrast yellow focus ring */
+:focus-visible {
+  outline: 3px solid var(--hf-accent);
+  outline-offset: 2px;
+}
+
+/* Editorial card surface with crisp border and offset shadow */
+.hf-card {
+  background-color: var(--hf-surface);
+  border: 1.5px solid var(--hf-border-soft);
+  border-radius: 14px;
+  box-shadow: 0 1px 0 0 var(--hf-border-soft);
+}
+
+.hf-card-strong {
+  background-color: var(--hf-surface);
+  border: 2px solid var(--hf-border);
+  border-radius: 16px;
+  box-shadow: var(--hf-shadow-md);
+}
+
+.hf-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--hf-ink-muted);
+}
+
+.hf-eyebrow::after {
+  content: "";
+  flex: 1;
+  height: 1.5px;
+  background: var(--hf-border-soft);
+}
+
+/* Subtle architectural grid background for auth / empty hero areas */
+.hf-grid-bg {
+  background-image:
+    linear-gradient(var(--hf-border-soft) 1px, transparent 1px),
+    linear-gradient(90deg, var(--hf-border-soft) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+/* Clean custom scrollbars */
+.hf-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(110, 108, 100, 0.45) transparent;
+}
+
+.hf-scrollbar::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.hf-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.hf-scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgba(110, 108, 100, 0.45);
+  border-radius: 9999px;
+}
+
+.hf-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(110, 108, 100, 0.7);
+}

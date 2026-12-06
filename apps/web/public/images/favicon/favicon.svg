@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- Offset shadow -->
+  <rect x="8" y="8" width="52" height="52" rx="13" fill="#141413" />
+  <!-- Main yellow tile -->
+  <rect x="4" y="4" width="52" height="52" rx="13" fill="#f5b700" stroke="#141413" stroke-width="3" />
+  <!-- Bold geometric HF monogram -->
+  <!-- H -->
+  <path
+    d="M15 20V40M27 20V40M15 30H27"
+    stroke="#141413"
+    stroke-width="4.4"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- F -->
+  <path
+    d="M35 40V20H46M35 30H43.5"
+    stroke="#141413"
+    stroke-width="4.4"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>

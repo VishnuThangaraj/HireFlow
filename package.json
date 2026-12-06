@@ -1,0 +1,14 @@
+{
+  "name": "hireflow",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "pnpm --parallel --filter @hireflow/web --filter @hireflow/api dev",
+    "dev:web": "pnpm --filter @hireflow/web dev",
+    "dev:api": "pnpm --filter @hireflow/api dev",
+    "build": "pnpm --filter @hireflow/shared build && pnpm --filter @hireflow/api build && pnpm --filter @hireflow/web build",
+    "test": "pnpm --filter @hireflow/api test",
+    "db:seed": "pnpm --filter @hireflow/api db:seed",
+    "lint": "pnpm --filter @hireflow/web lint"
+  }
+}
