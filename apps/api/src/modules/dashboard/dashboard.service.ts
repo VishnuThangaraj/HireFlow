@@ -266,3 +266,35 @@ export async function getDashboardOverview(
     recentActivity: activityItems.slice(0, 12).map(({ ts: _ts, ...item }) => item),
   };
 }
+
+export async function getRecentActivity(
+  userId: string,
+): Promise<RecentActivityItem[]> {
+  const docs = await ApplicationModel.find({ userId })
+    .select("company companyWebsite jobTitle statusHistory")
+    .lean();
+
+  const activityItems: Array<RecentActivityItem & { ts: number }> = [];
+
+  for (const doc of docs) {
+    for (const entry of doc.statusHistory) {
+      const changedDate = new Date(entry.changedAt);
+      activityItems.push({
+        id: entry._id.toString(),
+        applicationId: doc._id.toString(),
+        company: doc.company,
+        ...(doc.companyWebsite ? { companyWebsite: doc.companyWebsite } : {}),
+        jobTitle: doc.jobTitle,
+        fromStatus: entry.fromStatus,
+        toStatus: entry.toStatus,
+        ...(entry.note ? { note: entry.note } : {}),
+        changedAt: changedDate.toISOString(),
+        ts: changedDate.getTime(),
+      });
+    }
+  }
+
+  activityItems.sort((a, b) => b.ts - a.ts);
+
+  return activityItems.map(({ ts: _ts, ...item }) => item);
+}
