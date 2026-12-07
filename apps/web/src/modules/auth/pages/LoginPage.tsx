@@ -8,6 +8,10 @@ import { HireFlowLogo } from "@/common/components/HireFlowLogo";
 import { ThemeToggle } from "@/common/components/ThemeToggle";
 import { Button, Checkbox, TextBox, toast } from "@/components/ui";
 import { extractApiErrorMessage } from "@/common/service/api";
+import {
+  DemoCredentialsTag,
+  type DemoCredential,
+} from "../components/DemoCredentialsTag";
 import { useLogin } from "../hooks/use-auth.hooks";
 
 const loginFormSchema = z.object({
@@ -35,11 +39,34 @@ export function LoginPage() {
   const {
     register,
     handleSubmit,
+    setValue,
+    clearErrors,
     formState: { errors },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginFormSchema),
     defaultValues: { email: "", password: "" },
   });
+
+  const envEmail = import.meta.env.VITE_EMAIL?.trim();
+  const envPassword = import.meta.env.VITE_PASSWORD?.trim();
+
+  const demoCredentials: DemoCredential[] =
+    envEmail && envPassword
+      ? [
+          {
+            label: "Demo Access",
+            email: envEmail,
+            password: envPassword,
+          },
+        ]
+      : [];
+
+  const handleAutoFillDemo = (email: string, password: string) => {
+    setServerError(null);
+    clearErrors();
+    setValue("email", email, { shouldValidate: true, shouldDirty: true });
+    setValue("password", password, { shouldValidate: true, shouldDirty: true });
+  };
 
   const onSubmit = (values: LoginFormValues) => {
     setServerError(null);
@@ -55,11 +82,19 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen w-full flex flex-col justify-between bg-[#f6f4ed] dark:bg-[#131417] text-[#141413] dark:text-[#f2f0e8] hf-grid-bg p-4 sm:p-6">
+    <div className="relative min-h-screen w-full flex flex-col justify-between bg-[#f6f4ed] dark:bg-[#131417] text-[#141413] dark:text-[#f2f0e8] hf-grid-bg p-4 sm:p-6">
+      {demoCredentials.length > 0 && (
+        <DemoCredentialsTag
+          credentials={demoCredentials}
+          onAutoFill={handleAutoFillDemo}
+          disabled={loginMutation.isPending}
+        />
+      )}
+
       {/* Top Bar */}
       <header className="w-full max-w-5xl mx-auto flex items-center justify-between py-2">
         <HireFlowLogo size={34} />
-        <ThemeToggle />
+        {demoCredentials.length === 0 && <ThemeToggle />}
       </header>
 
       {/* Main Split Editorial Layout */}
@@ -184,6 +219,7 @@ export function LoginPage() {
 
       <footer className="w-full max-w-5xl mx-auto flex items-center justify-between text-xs text-[#5c5a54] dark:text-[#9e9b91] py-2">
         <span className="font-mono-label">HIREFLOW // JOB TRACKER</span>
+        {demoCredentials.length > 0 && <ThemeToggle />}
       </footer>
     </div>
   );
