@@ -86,7 +86,8 @@ export function useLogout() {
 
   return useMutation({
     mutationFn: () => authApi.logout(),
-    onSettled: () => {
+    onMutate: () => {
+      void queryClient.cancelQueries();
       clearSession();
       queryClient.clear();
     },

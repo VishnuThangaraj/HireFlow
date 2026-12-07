@@ -13,6 +13,7 @@ export interface ConfirmDialogProps {
   cancelLabel?: string;
   isLoading?: boolean;
   destructive?: boolean;
+  icon?: React.ReactNode;
 }
 
 export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
@@ -25,6 +26,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   cancelLabel = "Cancel",
   isLoading = false,
   destructive = true,
+  icon,
 }) => {
   return (
     <Modal isOpen={isOpen} onClose={onClose} maxWidthClass="max-w-md">
@@ -37,7 +39,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
                 : "w-10 h-10 rounded-xl bg-[#f5b700]/25 border border-[#141413]/25 text-[#141413] dark:text-[#f5c438] flex items-center justify-center shrink-0"
             }
           >
-            <AlertTriangle size={20} />
+            {icon ?? <AlertTriangle size={20} />}
           </div>
           <div className="space-y-1">
             <h3 className="text-base font-bold text-[#141413] dark:text-[#f2f0e8]">

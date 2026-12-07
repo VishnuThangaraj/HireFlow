@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import {
   Briefcase,
   ChevronRight,
@@ -13,8 +13,9 @@ import {
 import { HireFlowLogo } from "@/common/components/HireFlowLogo";
 import { ThemeToggle } from "@/common/components/ThemeToggle";
 import { Button } from "@/components/ui";
+import { SignOutConfirmDialog } from "@/modules/auth/components/SignOutConfirmDialog";
 import { UserAvatar } from "@/modules/auth/components/UserAvatar";
-import { useAuth, useLogout } from "@/modules/auth/hooks/use-auth.hooks";
+import { useAuth } from "@/modules/auth/hooks/use-auth.hooks";
 import { cn } from "@/lib/utils";
 import { QuickSearchModal } from "./QuickSearchModal";
 
@@ -26,12 +27,11 @@ const NAV_LINKS = [
 ];
 
 export function Navbar() {
-  const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
-  const logoutMutation = useLogout();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
+  const [isSignOutDialogOpen, setIsSignOutDialogOpen] = useState(false);
   const accountMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -59,11 +59,9 @@ export function Navbar() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [isAccountMenuOpen]);
 
-  const handleLogout = () => {
+  const handleOpenSignOutDialog = () => {
     setIsAccountMenuOpen(false);
-    logoutMutation.mutate(undefined, {
-      onSettled: () => navigate("/login", { replace: true }),
-    });
+    setIsSignOutDialogOpen(true);
   };
 
   const isRouteActive = (to: string) =>
@@ -186,8 +184,7 @@ export function Navbar() {
                   <Button
                     variant="secondary"
                     size="sm"
-                    onClick={handleLogout}
-                    loading={logoutMutation.isPending}
+                    onClick={handleOpenSignOutDialog}
                     className="w-full justify-center"
                   >
                     <LogOut size={14} />
@@ -203,6 +200,11 @@ export function Navbar() {
       <QuickSearchModal
         isOpen={isSearchOpen}
         onClose={() => setIsSearchOpen(false)}
+      />
+
+      <SignOutConfirmDialog
+        isOpen={isSignOutDialogOpen}
+        onClose={() => setIsSignOutDialogOpen(false)}
       />
     </>
   );

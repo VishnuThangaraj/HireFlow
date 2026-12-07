@@ -9,8 +9,20 @@ import type {
   UpdateProfilePayload,
 } from "../types/auth.types";
 
+let pendingLogout: Promise<void> | null = null;
+const LOGOUT_WAIT_TIMEOUT_MS = 1500;
+
+async function waitForPendingLogout(): Promise<void> {
+  if (!pendingLogout) return;
+  await Promise.race([
+    pendingLogout,
+    new Promise<void>((resolve) => setTimeout(resolve, LOGOUT_WAIT_TIMEOUT_MS)),
+  ]);
+}
+
 export const authApi = {
   async register(payload: RegisterPayload): Promise<AuthPayload> {
+    await waitForPendingLogout();
     const res = await api.post<ApiResponse<AuthPayload>>(
       "/auth/register",
       payload,
@@ -19,12 +31,23 @@ export const authApi = {
   },
 
   async login(payload: LoginPayload): Promise<AuthPayload> {
+    await waitForPendingLogout();
     const res = await api.post<ApiResponse<AuthPayload>>("/auth/login", payload);
     return res.data.data!;
   },
 
   async logout(): Promise<void> {
-    await api.post<ApiResponse<null>>("/auth/logout");
+    const request = api
+      .post<ApiResponse<null>>("/auth/logout")
+      .then(() => undefined)
+      .catch(() => undefined)
+      .finally(() => {
+        if (pendingLogout === request) {
+          pendingLogout = null;
+        }
+      });
+    pendingLogout = request;
+    return request;
   },
 
   async me(): Promise<AuthUser> {

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -36,12 +35,12 @@ import { extractApiErrorMessage } from "@/common/service/api";
 import { useTheme } from "@/common/theme/useTheme";
 import type { Theme } from "@/common/theme/theme.types";
 import { cn } from "@/lib/utils";
+import { SignOutConfirmDialog } from "../components/SignOutConfirmDialog";
 import { UserAvatar } from "../components/UserAvatar";
 import {
   useAuth,
   useChangePassword,
   useDeleteProfileImage,
-  useLogout,
   useUpdateProfile,
   useUpdateProfileImage,
 } from "../hooks/use-auth.hooks";
@@ -140,18 +139,17 @@ function formatMemberSince(iso?: string): string {
 }
 
 export function ProfilePage() {
-  const navigate = useNavigate();
   const { user } = useAuth();
   const { theme, setTheme } = useTheme();
   const updateProfileMutation = useUpdateProfile();
   const updateProfileImageMutation = useUpdateProfileImage();
   const deleteProfileImageMutation = useDeleteProfileImage();
   const changePasswordMutation = useChangePassword();
-  const logoutMutation = useLogout();
 
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const [imageError, setImageError] = useState<string | null>(null);
   const [isRemoveImageDialogOpen, setIsRemoveImageDialogOpen] = useState(false);
+  const [isSignOutDialogOpen, setIsSignOutDialogOpen] = useState(false);
   const [profileServerError, setProfileServerError] = useState<string | null>(
     null,
   );
@@ -238,12 +236,6 @@ export function ProfilePage() {
         },
       },
     );
-  };
-
-  const handleLogout = () => {
-    logoutMutation.mutate(undefined, {
-      onSettled: () => navigate("/login", { replace: true }),
-    });
   };
 
   const isAvatarBusy =
@@ -472,8 +464,7 @@ export function ProfilePage() {
                 <Button
                   variant="secondary"
                   size="sm"
-                  onClick={handleLogout}
-                  loading={logoutMutation.isPending}
+                  onClick={() => setIsSignOutDialogOpen(true)}
                 >
                   <LogOut size={14} />
                   <span>Sign out</span>
@@ -673,6 +664,11 @@ export function ProfilePage() {
         description="This will permanently delete your profile image from HireFlow and Cloudinary."
         confirmLabel="Remove photo"
         isLoading={deleteProfileImageMutation.isPending}
+      />
+
+      <SignOutConfirmDialog
+        isOpen={isSignOutDialogOpen}
+        onClose={() => setIsSignOutDialogOpen(false)}
       />
     </div>
   );
