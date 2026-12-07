@@ -34,7 +34,12 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={handleClose} maxWidthClass="max-w-xl">
+    <Modal
+      isOpen={isOpen}
+      onClose={handleClose}
+      maxWidthClass="max-w-xl"
+      hideScrollbar
+    >
       <div className="space-y-4">
         <div className="relative">
           <Search
@@ -51,7 +56,7 @@ export const QuickSearchModal: React.FC<QuickSearchModalProps> = ({
           />
         </div>
 
-        <div className="max-h-80 overflow-y-auto hf-scrollbar divide-y divide-[#141413]/10 dark:divide-[#e5e1d5]/10">
+        <div className="max-h-80 overflow-y-auto scrollbar-none [&::-webkit-scrollbar]:hidden divide-y divide-[#141413]/10 dark:divide-[#e5e1d5]/10">
           {isLoading ? (
             <div className="py-8 text-center text-xs text-[#5c5a54] dark:text-[#9e9b91]">
               Searching applications...

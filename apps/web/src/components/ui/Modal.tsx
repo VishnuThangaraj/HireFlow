@@ -11,6 +11,7 @@ export interface ModalProps {
   maxWidthClass?: string;
   maxHeightClass?: string;
   bodyClassName?: string;
+  hideScrollbar?: boolean;
   showCloseButton?: boolean;
   footer?: React.ReactNode;
   children: React.ReactNode;
@@ -25,6 +26,7 @@ export const Modal: React.FC<ModalProps> = ({
   maxWidthClass = "max-w-2xl",
   maxHeightClass = "max-h-[90vh]",
   bodyClassName,
+  hideScrollbar = false,
   showCloseButton = true,
   footer,
   children,
@@ -101,7 +103,10 @@ export const Modal: React.FC<ModalProps> = ({
 
         <div
           className={cn(
-            "overflow-y-auto hf-scrollbar p-6 flex-1",
+            "overflow-y-auto p-6 flex-1",
+            hideScrollbar
+              ? "scrollbar-none [&::-webkit-scrollbar]:hidden"
+              : "hf-scrollbar",
             bodyClassName,
           )}
         >
