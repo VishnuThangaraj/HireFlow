@@ -366,4 +366,69 @@ describe("HireFlow API Integration & Multi-User Isolation", () => {
     assert.equal(deleteA2.status, 200);
     assert.ok(mongoose.isValidObjectId(appA1Id));
   });
+
+  it("updates user profile name/email and changes password securely", async () => {
+    // Reject changing email to one already taken by user B
+    const conflict = await requestJson(baseUrl, "/api/auth/me", {
+      method: "PATCH",
+      token: userAToken,
+      body: { name: "Alice Updated", email: "bob@example.com" },
+    });
+    assert.equal(conflict.status, 409);
+
+    // Update name and email
+    const updated = await requestJson(baseUrl, "/api/auth/me", {
+      method: "PATCH",
+      token: userAToken,
+      body: { name: "Alice Updated", email: "alice.new@example.com" },
+    });
+    assert.equal(updated.status, 200);
+    assert.equal(updated.data.data.user.name, "Alice Updated");
+    assert.equal(updated.data.data.user.email, "alice.new@example.com");
+    assert.ok(updated.data.data.token);
+    assert.ok(updated.setCookie?.includes("hireflow_token="));
+    userAToken = updated.data.data.token;
+
+    // Reject wrong current password
+    const wrongCurrent = await requestJson(baseUrl, "/api/auth/me/password", {
+      method: "PATCH",
+      token: userAToken,
+      body: {
+        currentPassword: "WrongPassword123!",
+        newPassword: "NewPassword456!",
+      },
+    });
+    assert.equal(wrongCurrent.status, 400);
+
+    // Change password successfully
+    const changed = await requestJson(baseUrl, "/api/auth/me/password", {
+      method: "PATCH",
+      token: userAToken,
+      body: {
+        currentPassword: "Password123!",
+        newPassword: "NewPassword456!",
+      },
+    });
+    assert.equal(changed.status, 200);
+
+    // Old password no longer works; new password signs in
+    const oldLogin = await requestJson(baseUrl, "/api/auth/login", {
+      method: "POST",
+      body: {
+        email: "alice.new@example.com",
+        password: "Password123!",
+      },
+    });
+    assert.equal(oldLogin.status, 401);
+
+    const newLogin = await requestJson(baseUrl, "/api/auth/login", {
+      method: "POST",
+      body: {
+        email: "alice.new@example.com",
+        password: "NewPassword456!",
+      },
+    });
+    assert.equal(newLogin.status, 200);
+    assert.equal(newLogin.data.data.user.name, "Alice Updated");
+  });
 });

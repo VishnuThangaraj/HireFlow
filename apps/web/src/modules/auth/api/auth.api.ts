@@ -3,8 +3,10 @@ import type {
   ApiResponse,
   AuthPayload,
   AuthUser,
+  ChangePasswordPayload,
   LoginPayload,
   RegisterPayload,
+  UpdateProfilePayload,
 } from "../types/auth.types";
 
 export const authApi = {
@@ -28,5 +30,14 @@ export const authApi = {
   async me(): Promise<AuthUser> {
     const res = await api.get<ApiResponse<{ user: AuthUser }>>("/auth/me");
     return res.data.data!.user;
+  },
+
+  async updateProfile(payload: UpdateProfilePayload): Promise<AuthPayload> {
+    const res = await api.patch<ApiResponse<AuthPayload>>("/auth/me", payload);
+    return res.data.data!;
+  },
+
+  async changePassword(payload: ChangePasswordPayload): Promise<void> {
+    await api.patch<ApiResponse<null>>("/auth/me/password", payload);
   },
 };

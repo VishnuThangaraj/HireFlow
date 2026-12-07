@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   Briefcase,
+  ChevronRight,
   Columns3,
   FileText,
   LayoutDashboard,
   LogOut,
   Search,
-  Shield,
+  User,
 } from "lucide-react";
 import { HireFlowLogo } from "@/common/components/HireFlowLogo";
 import { ThemeToggle } from "@/common/components/ThemeToggle";
@@ -169,26 +170,33 @@ export function Navbar() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between text-xs px-1">
-                  <span className="font-mono-label uppercase tracking-wider text-[10px] text-[#5c5a54] dark:text-[#9e9b91]">
-                    Account role
-                  </span>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#ece9df] dark:bg-[#23262d] border border-[#141413]/15 dark:border-[#e5e1d5]/15 font-semibold text-[#141413] dark:text-[#f2f0e8] capitalize">
-                    <Shield size={11} />
-                    {user?.role || "user"}
-                  </span>
-                </div>
+                <div className="space-y-2">
+                  <Link
+                    to="/profile"
+                    onClick={() => setIsAccountMenuOpen(false)}
+                    className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-[#141413] dark:text-[#f2f0e8] bg-[#f6f4ed]/80 dark:bg-[#181a1f] border-[1.5px] border-[#141413]/15 dark:border-[#e5e1d5]/15 hover:border-[#141413] dark:hover:border-[#f5c438] hover:bg-[#f5b700]/18 dark:hover:bg-[#f5c438]/15 transition-colors"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <User size={14} />
+                      <span>Profile &amp; settings</span>
+                    </span>
+                    <ChevronRight
+                      size={14}
+                      className="text-[#5c5a54] dark:text-[#9e9b91]"
+                    />
+                  </Link>
 
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={handleLogout}
-                  loading={logoutMutation.isPending}
-                  className="w-full justify-center"
-                >
-                  <LogOut size={14} />
-                  <span>Sign out</span>
-                </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={handleLogout}
+                    loading={logoutMutation.isPending}
+                    className="w-full justify-center"
+                  >
+                    <LogOut size={14} />
+                    <span>Sign out</span>
+                  </Button>
+                </div>
               </div>
             )}
           </div>

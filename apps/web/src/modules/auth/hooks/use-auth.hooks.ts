@@ -2,7 +2,12 @@ import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { authApi } from "../api/auth.api";
 import { useAuthStore } from "../store/auth.store";
-import type { LoginPayload, RegisterPayload } from "../types/auth.types";
+import type {
+  ChangePasswordPayload,
+  LoginPayload,
+  RegisterPayload,
+  UpdateProfilePayload,
+} from "../types/auth.types";
 
 export const AUTH_ME_QUERY_KEY = ["auth", "me"] as const;
 
@@ -85,5 +90,26 @@ export function useLogout() {
       clearSession();
       queryClient.clear();
     },
+  });
+}
+
+export function useUpdateProfile() {
+  const queryClient = useQueryClient();
+  const setSession = useAuthStore((s) => s.setSession);
+
+  return useMutation({
+    mutationFn: (payload: UpdateProfilePayload) =>
+      authApi.updateProfile(payload),
+    onSuccess: (data) => {
+      setSession(data.user, data.token);
+      queryClient.setQueryData(AUTH_ME_QUERY_KEY, data.user);
+    },
+  });
+}
+
+export function useChangePassword() {
+  return useMutation({
+    mutationFn: (payload: ChangePasswordPayload) =>
+      authApi.changePassword(payload),
   });
 }

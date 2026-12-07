@@ -24,6 +24,7 @@ const ApplicationDetailPage = lazy(
 );
 const BoardPage = lazy(() => import("@/modules/applications/pages/BoardPage"));
 const ResumesPage = lazy(() => import("@/modules/resumes/pages/ResumesPage"));
+const ProfilePage = lazy(() => import("@/modules/auth/pages/ProfilePage"));
 
 function PageFallback() {
   return (
@@ -59,6 +60,7 @@ export function App() {
             />
             <Route path="/board" element={<BoardPage />} />
             <Route path="/resumes" element={<ResumesPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
           </Route>
         </Route>
 

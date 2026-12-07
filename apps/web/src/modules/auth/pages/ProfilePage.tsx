@@ -1,0 +1,490 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import {
+  Calendar,
+  KeyRound,
+  LogOut,
+  Mail,
+  Monitor,
+  Moon,
+  RotateCcw,
+  Save,
+  Sun,
+  User,
+} from "lucide-react";
+import { Button, Checkbox, TextBox, toast } from "@/components/ui";
+import { extractApiErrorMessage } from "@/common/service/api";
+import { useTheme } from "@/common/theme/useTheme";
+import type { Theme } from "@/common/theme/theme.types";
+import { cn } from "@/lib/utils";
+import {
+  useAuth,
+  useChangePassword,
+  useLogout,
+  useUpdateProfile,
+} from "../hooks/use-auth.hooks";
+
+const profileFormSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Name must be at least 2 characters")
+    .max(80, "Name cannot exceed 80 characters"),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Please enter a valid email address")
+    .max(160, "Email cannot exceed 160 characters"),
+});
+
+type ProfileFormValues = z.infer<typeof profileFormSchema>;
+
+const passwordFormSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Current password is required"),
+    newPassword: z
+      .string()
+      .min(6, "New password must be at least 6 characters")
+      .max(128, "Password cannot exceed 128 characters"),
+    confirmPassword: z.string().min(1, "Please confirm your new password"),
+  })
+  .refine((data) => data.currentPassword !== data.newPassword, {
+    message: "New password must be different from your current password",
+    path: ["newPassword"],
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
+
+type PasswordFormValues = z.infer<typeof passwordFormSchema>;
+
+const THEME_OPTIONS: Array<{
+  value: Theme;
+  label: string;
+  icon: typeof Sun;
+}> = [
+  { value: "light", label: "Paper", icon: Sun },
+  { value: "dark", label: "Graphite", icon: Moon },
+  { value: "system", label: "System", icon: Monitor },
+];
+
+function getInitials(name?: string): string {
+  if (!name) return "U";
+  const parts = name.trim().split(/\s+/);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+function formatMemberSince(iso?: string): string {
+  if (!iso) return "—";
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return "—";
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(parsed);
+}
+
+export function ProfilePage() {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const { theme, setTheme } = useTheme();
+  const updateProfileMutation = useUpdateProfile();
+  const changePasswordMutation = useChangePassword();
+  const logoutMutation = useLogout();
+
+  const [profileServerError, setProfileServerError] = useState<string | null>(
+    null,
+  );
+  const [passwordServerError, setPasswordServerError] = useState<string | null>(
+    null,
+  );
+  const [showPasswords, setShowPasswords] = useState(false);
+
+  const {
+    register: registerProfile,
+    handleSubmit: handleProfileSubmit,
+    reset: resetProfileForm,
+    formState: { errors: profileErrors, isDirty: isProfileDirty },
+  } = useForm<ProfileFormValues>({
+    resolver: zodResolver(profileFormSchema),
+    defaultValues: {
+      name: user?.name ?? "",
+      email: user?.email ?? "",
+    },
+  });
+
+  useEffect(() => {
+    if (user) {
+      resetProfileForm({
+        name: user.name,
+        email: user.email,
+      });
+    }
+  }, [user, resetProfileForm]);
+
+  const {
+    register: registerPassword,
+    handleSubmit: handlePasswordSubmit,
+    reset: resetPasswordForm,
+    formState: { errors: passwordErrors },
+  } = useForm<PasswordFormValues>({
+    resolver: zodResolver(passwordFormSchema),
+    defaultValues: {
+      currentPassword: "",
+      newPassword: "",
+      confirmPassword: "",
+    },
+  });
+
+  const onProfileSubmit = (values: ProfileFormValues) => {
+    setProfileServerError(null);
+    updateProfileMutation.mutate(values, {
+      onSuccess: (data) => {
+        resetProfileForm({
+          name: data.user.name,
+          email: data.user.email,
+        });
+        toast.success("Profile updated", {
+          description: "Your account details have been saved.",
+        });
+      },
+      onError: (err) => {
+        setProfileServerError(
+          extractApiErrorMessage(err, "Failed to update profile"),
+        );
+      },
+    });
+  };
+
+  const onPasswordSubmit = (values: PasswordFormValues) => {
+    setPasswordServerError(null);
+    changePasswordMutation.mutate(
+      {
+        currentPassword: values.currentPassword,
+        newPassword: values.newPassword,
+      },
+      {
+        onSuccess: () => {
+          resetPasswordForm();
+          setShowPasswords(false);
+          toast.success("Password updated", {
+            description: "Use your new password the next time you sign in.",
+          });
+        },
+        onError: (err) => {
+          setPasswordServerError(
+            extractApiErrorMessage(err, "Failed to update password"),
+          );
+        },
+      },
+    );
+  };
+
+  const handleLogout = () => {
+    logoutMutation.mutate(undefined, {
+      onSettled: () => navigate("/login", { replace: true }),
+    });
+  };
+
+  const initials = getInitials(user?.name);
+  const memberSince = formatMemberSince(user?.createdAt);
+
+  return (
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-7 max-w-6xl mx-auto space-y-6">
+      {/* Editorial Header */}
+      <div className="space-y-3">
+        <div className="hf-eyebrow">Account / Profile</div>
+
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#141413] dark:text-[#f2f0e8] tracking-[-0.03em]">
+            Profile &amp; Settings
+          </h1>
+          <p className="text-sm text-[#474642] dark:text-[#c6c3b8] mt-1">
+            Manage your personal details, login credentials, and workspace
+            appearance.
+          </p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Column: Account Overview, Appearance, Session */}
+        <div className="lg:col-span-5 space-y-6">
+          <section className="hf-card-strong p-6 space-y-5">
+            <div className="flex items-center gap-4">
+              <div className="w-16 h-16 rounded-2xl bg-[#f5b700] dark:bg-[#f5c438] text-[#141413] border-2 border-[#141413] dark:border-[#e5e1d5] shadow-[3px_3px_0_0_#141413] dark:shadow-[3px_3px_0_0_#070809] text-xl font-bold flex items-center justify-center shrink-0">
+                {initials}
+              </div>
+              <div className="min-w-0 space-y-0.5">
+                <h2 className="text-lg font-bold text-[#141413] dark:text-[#f2f0e8] truncate">
+                  {user?.name || "HireFlow User"}
+                </h2>
+                <p className="text-xs text-[#5c5a54] dark:text-[#9e9b91] truncate">
+                  {user?.email}
+                </p>
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-[#141413]/15 dark:border-[#e5e1d5]/15 flex items-center justify-between text-xs">
+              <span className="font-mono-label uppercase tracking-wider text-[10px] text-[#5c5a54] dark:text-[#9e9b91]">
+                Member since
+              </span>
+              <span className="font-mono-label inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#ece9df] dark:bg-[#23262d] border border-[#141413]/15 dark:border-[#e5e1d5]/15 font-semibold text-[#141413] dark:text-[#f2f0e8]">
+                <Calendar size={12} />
+                <span>{memberSince}</span>
+              </span>
+            </div>
+          </section>
+
+          <section className="bg-[#ffffff] dark:bg-[#1b1d22] rounded-[14px] border-[1.5px] border-[#141413]/80 dark:border-[#e5e1d5]/30 shadow-[3px_3px_0_0_#141413] dark:shadow-[3px_3px_0_0_#070809] overflow-hidden">
+            <div className="flex items-center gap-3 px-5 py-3.5 border-b-[1.5px] border-[#141413]/12 dark:border-[#e5e1d5]/12 bg-[#ece9df]/55 dark:bg-[#181a1f]">
+              <div className="w-8 h-8 rounded-lg bg-[#f5b700] dark:bg-[#f5c438] text-[#141413] border-[1.5px] border-[#141413] dark:border-[#e5e1d5] flex items-center justify-center shrink-0">
+                <Sun size={16} />
+              </div>
+              <div>
+                <h2 className="text-sm font-bold text-[#141413] dark:text-[#f2f0e8]">
+                  Appearance
+                </h2>
+                <p className="text-[11px] text-[#5c5a54] dark:text-[#9e9b91]">
+                  Choose your preferred workspace theme
+                </p>
+              </div>
+            </div>
+
+            <div className="p-5 space-y-4">
+              <div className="grid grid-cols-3 gap-2">
+                {THEME_OPTIONS.map((option) => {
+                  const Icon = option.icon;
+                  const active = theme === option.value;
+
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => setTheme(option.value)}
+                      aria-pressed={active}
+                      className={cn(
+                        "flex flex-col items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border-[1.5px] text-xs font-semibold transition-all cursor-pointer",
+                        active
+                          ? "bg-[#f5b700] dark:bg-[#f5c438] text-[#141413] border-[#141413] shadow-[2px_2px_0_0_#141413] dark:shadow-[2px_2px_0_0_#070809]"
+                          : "bg-[#f6f4ed]/70 dark:bg-[#181a1f] text-[#474642] dark:text-[#c6c3b8] border-[#141413]/20 dark:border-[#e5e1d5]/20 hover:border-[#141413] dark:hover:border-[#f5c438]",
+                      )}
+                    >
+                      <Icon size={15} />
+                      <span>{option.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="pt-3 border-t border-[#141413]/12 dark:border-[#e5e1d5]/12 flex items-center justify-between gap-3">
+                <span className="text-xs text-[#5c5a54] dark:text-[#9e9b91]">
+                  Active session
+                </span>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleLogout}
+                  loading={logoutMutation.isPending}
+                >
+                  <LogOut size={14} />
+                  <span>Sign out</span>
+                </Button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        {/* Right Column: Edit Profile & Change Password */}
+        <div className="lg:col-span-7 space-y-6">
+          {/* 01 / Personal Information */}
+          <section className="bg-[#ffffff] dark:bg-[#1b1d22] rounded-[14px] border-[1.5px] border-[#141413]/80 dark:border-[#e5e1d5]/30 shadow-[3px_3px_0_0_#141413] dark:shadow-[3px_3px_0_0_#070809] overflow-hidden">
+            <div className="flex items-center gap-3 px-5 py-3.5 border-b-[1.5px] border-[#141413]/12 dark:border-[#e5e1d5]/12 bg-[#ece9df]/55 dark:bg-[#181a1f]">
+              <div className="w-8 h-8 rounded-lg bg-[#f5b700] dark:bg-[#f5c438] text-[#141413] border-[1.5px] border-[#141413] dark:border-[#e5e1d5] flex items-center justify-center shrink-0">
+                <User size={16} />
+              </div>
+              <div>
+                <h2 className="text-sm font-bold text-[#141413] dark:text-[#f2f0e8]">
+                  01 / Personal Information
+                </h2>
+                <p className="text-[11px] text-[#5c5a54] dark:text-[#9e9b91]">
+                  Update your display name and email address
+                </p>
+              </div>
+            </div>
+
+            <form
+              onSubmit={handleProfileSubmit(onProfileSubmit)}
+              noValidate
+              className="p-5 sm:p-6 space-y-4"
+            >
+              {profileServerError && (
+                <div
+                  role="alert"
+                  className="px-4 py-3 rounded-xl bg-red-500/12 border-[1.5px] border-red-600/35 text-xs font-semibold text-red-800 dark:text-rose-300"
+                >
+                  {profileServerError}
+                </div>
+              )}
+
+              <TextBox
+                label="Full name"
+                required
+                autoComplete="name"
+                placeholder="Alex Morgan"
+                startAdornment={<User size={15} />}
+                error={Boolean(profileErrors.name)}
+                helperText={profileErrors.name?.message}
+                disabled={updateProfileMutation.isPending}
+                {...registerProfile("name")}
+              />
+
+              <TextBox
+                label="Email address"
+                type="email"
+                required
+                autoComplete="email"
+                placeholder="you@example.com"
+                startAdornment={<Mail size={15} />}
+                error={Boolean(profileErrors.email)}
+                helperText={profileErrors.email?.message}
+                disabled={updateProfileMutation.isPending}
+                {...registerProfile("email")}
+              />
+
+              <div className="pt-2 flex flex-wrap items-center justify-end gap-2.5">
+                {isProfileDirty && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      setProfileServerError(null);
+                      resetProfileForm({
+                        name: user?.name ?? "",
+                        email: user?.email ?? "",
+                      });
+                    }}
+                    disabled={updateProfileMutation.isPending}
+                  >
+                    <RotateCcw size={14} />
+                    <span>Reset</span>
+                  </Button>
+                )}
+
+                <Button
+                  type="submit"
+                  variant="primary-blue"
+                  size="md"
+                  disabled={!isProfileDirty}
+                  loading={updateProfileMutation.isPending}
+                >
+                  <Save size={15} />
+                  <span>Save changes</span>
+                </Button>
+              </div>
+            </form>
+          </section>
+
+          {/* 02 / Security & Password */}
+          <section className="bg-[#ffffff] dark:bg-[#1b1d22] rounded-[14px] border-[1.5px] border-[#141413]/80 dark:border-[#e5e1d5]/30 shadow-[3px_3px_0_0_#141413] dark:shadow-[3px_3px_0_0_#070809] overflow-hidden">
+            <div className="flex items-center gap-3 px-5 py-3.5 border-b-[1.5px] border-[#141413]/12 dark:border-[#e5e1d5]/12 bg-[#ece9df]/55 dark:bg-[#181a1f]">
+              <div className="w-8 h-8 rounded-lg bg-[#f5b700] dark:bg-[#f5c438] text-[#141413] border-[1.5px] border-[#141413] dark:border-[#e5e1d5] flex items-center justify-center shrink-0">
+                <KeyRound size={16} />
+              </div>
+              <div>
+                <h2 className="text-sm font-bold text-[#141413] dark:text-[#f2f0e8]">
+                  02 / Security &amp; Password
+                </h2>
+                <p className="text-[11px] text-[#5c5a54] dark:text-[#9e9b91]">
+                  Change your password to keep your workspace secure
+                </p>
+              </div>
+            </div>
+
+            <form
+              onSubmit={handlePasswordSubmit(onPasswordSubmit)}
+              noValidate
+              className="p-5 sm:p-6 space-y-4"
+            >
+              {passwordServerError && (
+                <div
+                  role="alert"
+                  className="px-4 py-3 rounded-xl bg-red-500/12 border-[1.5px] border-red-600/35 text-xs font-semibold text-red-800 dark:text-rose-300"
+                >
+                  {passwordServerError}
+                </div>
+              )}
+
+              <TextBox
+                label="Current password"
+                type={showPasswords ? "text" : "password"}
+                required
+                autoComplete="current-password"
+                placeholder="Enter your current password"
+                error={Boolean(passwordErrors.currentPassword)}
+                helperText={passwordErrors.currentPassword?.message}
+                disabled={changePasswordMutation.isPending}
+                {...registerPassword("currentPassword")}
+              />
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <TextBox
+                  label="New password"
+                  type={showPasswords ? "text" : "password"}
+                  required
+                  autoComplete="new-password"
+                  placeholder="At least 6 characters"
+                  error={Boolean(passwordErrors.newPassword)}
+                  helperText={passwordErrors.newPassword?.message}
+                  disabled={changePasswordMutation.isPending}
+                  {...registerPassword("newPassword")}
+                />
+
+                <TextBox
+                  label="Confirm new password"
+                  type={showPasswords ? "text" : "password"}
+                  required
+                  autoComplete="new-password"
+                  placeholder="Re-enter new password"
+                  error={Boolean(passwordErrors.confirmPassword)}
+                  helperText={passwordErrors.confirmPassword?.message}
+                  disabled={changePasswordMutation.isPending}
+                  {...registerPassword("confirmPassword")}
+                />
+              </div>
+
+              <div className="pt-1 flex flex-wrap items-center justify-between gap-3">
+                <Checkbox
+                  id="profile-show-passwords"
+                  label="Show passwords"
+                  checked={showPasswords}
+                  onCheckedChange={setShowPasswords}
+                  disabled={changePasswordMutation.isPending}
+                />
+
+                <Button
+                  type="submit"
+                  variant="primary-blue"
+                  size="md"
+                  loading={changePasswordMutation.isPending}
+                >
+                  <KeyRound size={15} />
+                  <span>Update password</span>
+                </Button>
+              </div>
+            </form>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default ProfilePage;

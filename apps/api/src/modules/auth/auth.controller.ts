@@ -3,11 +3,18 @@ import env from "../../config/env.js";
 import { asyncHandler } from "../../common/utils/asyncHandler.js";
 import { sendResponse } from "../../common/utils/response.js";
 import {
+  changeUserPassword,
   getCurrentUser,
   loginUser,
   registerUser,
+  updateUserProfile,
 } from "./auth.service.js";
-import type { LoginInput, RegisterInput } from "./auth.validation.js";
+import type {
+  ChangePasswordInput,
+  LoginInput,
+  RegisterInput,
+  UpdateProfileInput,
+} from "./auth.validation.js";
 
 const COOKIE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -53,3 +60,20 @@ export const me = asyncHandler(async (req: Request, res: Response) => {
   const user = await getCurrentUser(req.user!.id);
   return sendResponse(res, 200, "Authenticated user", { user });
 });
+
+export const updateProfile = asyncHandler(
+  async (req: Request, res: Response) => {
+    const input = req.body as UpdateProfileInput;
+    const result = await updateUserProfile(req.user!.id, input);
+    setAuthCookie(res, result.token);
+    return sendResponse(res, 200, "Profile updated successfully", result);
+  },
+);
+
+export const changePassword = asyncHandler(
+  async (req: Request, res: Response) => {
+    const input = req.body as ChangePasswordInput;
+    await changeUserPassword(req.user!.id, input);
+    return sendResponse(res, 200, "Password updated successfully");
+  },
+);
