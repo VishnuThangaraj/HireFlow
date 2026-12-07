@@ -94,6 +94,7 @@ Root scripts (`package.json`):
 - `pnpm build` — Type-check and build `@hireflow/shared`, `@hireflow/api`, and `@hireflow/web`
 - `pnpm test` — Run backend unit and integration tests (`apps/api/tests`)
 - `pnpm db:seed` — Seed or update the admin user configured in `apps/api/.env`
+- `pnpm db:seed:demo` — Seed the demo user (`connect@vishnuthangaraj.in`), resumes, and realistic sample applications
 - `pnpm lint` — Run ESLint on `@hireflow/web`
 
 ## Application Statuses

@@ -9,6 +9,7 @@
     "build": "pnpm --filter @hireflow/shared build && pnpm --filter @hireflow/api build && pnpm --filter @hireflow/web build",
     "test": "pnpm --filter @hireflow/api test",
     "db:seed": "pnpm --filter @hireflow/api db:seed",
+    "db:seed:demo": "pnpm --filter @hireflow/api db:seed:demo",
     "lint": "pnpm --filter @hireflow/web lint"
   }
 }

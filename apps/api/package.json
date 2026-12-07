@@ -9,6 +9,7 @@
     "build": "tsc",
     "test": "tsx --test --test-concurrency=1 'tests/**/*.test.ts'",
     "db:seed": "tsx src/seeds/admin.seed.ts",
+    "db:seed:demo": "tsx src/seeds/demo.seed.ts",
     "start": "node dist/server.js"
   },
   "keywords": [],
