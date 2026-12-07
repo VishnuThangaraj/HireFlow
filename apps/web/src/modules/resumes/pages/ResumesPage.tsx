@@ -1,5 +1,6 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   ArrowDownUp,
   Briefcase,
@@ -46,6 +47,9 @@ import type { ResumeItem } from "../types/resume.types";
 
 const ACCEPTED_EXTENSIONS = ".pdf,.doc,.docx,.txt,.rtf";
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
+const TABLE_VISIBLE_ROWS = 10;
+const ESTIMATED_ROW_HEIGHT = 69;
+const DEFAULT_HEADER_HEIGHT = 45;
 
 type UsageFilter = "" | "used" | "unused";
 type SortField = "createdAt" | "name" | "usageCount" | "bytes";
@@ -86,6 +90,9 @@ export function ResumesPage() {
   const deleteMutation = useDeleteResume();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const tableScrollRef = useRef<HTMLDivElement>(null);
+  const theadRef = useRef<HTMLTableSectionElement>(null);
+  const [headerHeight, setHeaderHeight] = useState(DEFAULT_HEADER_HEIGHT);
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [customName, setCustomName] = useState("");
@@ -160,6 +167,52 @@ export function ResumesPage() {
       );
     });
   }, [resumes, search, usageFilter, formatFilter, sortBy, sortOrder]);
+
+  const rowVirtualizer = useVirtualizer({
+    count: filteredResumes.length,
+    getScrollElement: () => tableScrollRef.current,
+    estimateSize: () => ESTIMATED_ROW_HEIGHT,
+    getItemKey: (index) => filteredResumes[index]?.id ?? index,
+    overscan: 8,
+  });
+
+  useEffect(() => {
+    const thead = theadRef.current;
+    if (!thead) return;
+
+    const observer = new ResizeObserver((entries) => {
+      const height =
+        entries[0]?.borderBoxSize?.[0]?.blockSize ?? thead.offsetHeight;
+      if (height > 0) {
+        setHeaderHeight(Math.ceil(height));
+      }
+    });
+
+    observer.observe(thead);
+    return () => observer.disconnect();
+  }, [filteredResumes.length]);
+
+  useEffect(() => {
+    tableScrollRef.current?.scrollTo({ top: 0 });
+  }, [search, usageFilter, formatFilter, sortBy, sortOrder]);
+
+  const virtualRows = rowVirtualizer.getVirtualItems();
+  const totalVirtualSize = rowVirtualizer.getTotalSize();
+  const paddingTop = virtualRows.length > 0 ? virtualRows[0].start : 0;
+  const paddingBottom =
+    virtualRows.length > 0
+      ? totalVirtualSize - virtualRows[virtualRows.length - 1].end
+      : 0;
+
+  const firstTenCount = Math.min(filteredResumes.length, TABLE_VISIBLE_ROWS);
+  const tenthMeasurement =
+    firstTenCount > 0
+      ? rowVirtualizer.measurementsCache[firstTenCount - 1]
+      : undefined;
+  const firstTenRowsHeight = tenthMeasurement
+    ? tenthMeasurement.end
+    : firstTenCount * ESTIMATED_ROW_HEIGHT;
+  const tableMaxHeight = headerHeight + firstTenRowsHeight;
 
   const clearFilters = () => {
     setSearch("");
@@ -541,29 +594,64 @@ export function ResumesPage() {
         <>
           {/* Desktop Table View (mirrors ApplicationsPage) */}
           <div className="hidden lg:block bg-[#ffffff] dark:bg-[#1b1d22] rounded-[14px] border-[1.5px] border-[#141413]/80 dark:border-[#e5e1d5]/30 shadow-[3px_3px_0_0_#141413] dark:shadow-[3px_3px_0_0_#070809] overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b-[1.5px] border-[#141413]/15 dark:border-[#e5e1d5]/15 bg-[#ece9df]/70 dark:bg-[#181a1f] font-mono-label text-[10px] font-semibold uppercase tracking-[0.12em] text-[#474642] dark:text-[#c6c3b8]">
-                    <th className="py-3.5 px-5">Resume</th>
-                    <th className="py-3.5 px-4">Format &amp; Size</th>
-                    <th className="py-3.5 px-4">Jobs Linked</th>
-                    <th className="py-3.5 px-4">Uploaded</th>
-                    <th className="py-3.5 px-5 text-right">Actions</th>
+            <div
+              ref={tableScrollRef}
+              style={
+                filteredResumes.length > TABLE_VISIBLE_ROWS
+                  ? { maxHeight: `${tableMaxHeight}px` }
+                  : undefined
+              }
+              className="overflow-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              <table className="w-full text-left border-separate border-spacing-0">
+                <thead ref={theadRef} className="sticky top-0 z-10">
+                  <tr className="font-mono-label text-[10px] font-semibold uppercase tracking-[0.12em] text-[#474642] dark:text-[#c6c3b8]">
+                    <th className="py-3.5 px-5 bg-[#f2f0e9] dark:bg-[#181a1f] border-b-[1.5px] border-[#141413]/15 dark:border-[#e5e1d5]/15">
+                      Resume
+                    </th>
+                    <th className="py-3.5 px-4 bg-[#f2f0e9] dark:bg-[#181a1f] border-b-[1.5px] border-[#141413]/15 dark:border-[#e5e1d5]/15">
+                      Format &amp; Size
+                    </th>
+                    <th className="py-3.5 px-4 bg-[#f2f0e9] dark:bg-[#181a1f] border-b-[1.5px] border-[#141413]/15 dark:border-[#e5e1d5]/15">
+                      Jobs Linked
+                    </th>
+                    <th className="py-3.5 px-4 bg-[#f2f0e9] dark:bg-[#181a1f] border-b-[1.5px] border-[#141413]/15 dark:border-[#e5e1d5]/15">
+                      Uploaded
+                    </th>
+                    <th className="py-3.5 px-5 text-right bg-[#f2f0e9] dark:bg-[#181a1f] border-b-[1.5px] border-[#141413]/15 dark:border-[#e5e1d5]/15">
+                      Actions
+                    </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#141413]/10 dark:divide-[#e5e1d5]/10 text-sm">
-                  {filteredResumes.map((resume) => {
+                <tbody className="text-sm">
+                  {paddingTop > 0 && (
+                    <tr aria-hidden="true">
+                      <td
+                        colSpan={5}
+                        style={{ height: `${paddingTop}px` }}
+                        className="p-0 border-0"
+                      />
+                    </tr>
+                  )}
+                  {virtualRows.map((virtualRow) => {
+                    const resume = filteredResumes[virtualRow.index];
+                    if (!resume) return null;
                     const isEditing = editingId === resume.id;
                     const isInUse = resume.usageCount > 0;
                     const isFileBusy = busyFileActionId === resume.id;
+                    const rowBorderClass =
+                      virtualRow.index < filteredResumes.length - 1
+                        ? "border-b border-[#141413]/10 dark:border-[#e5e1d5]/10"
+                        : "";
 
                     return (
                       <tr
                         key={resume.id}
-                        className="hover:bg-[#f6f4ed]/85 dark:hover:bg-[#23262d]/60 transition-colors"
+                        data-index={virtualRow.index}
+                        ref={rowVirtualizer.measureElement}
+                        className="hover:bg-[#f6f4ed] dark:hover:bg-[#23262d] transition-colors"
                       >
-                        <td className="py-3.5 px-5 max-w-md">
+                        <td className={`py-3.5 px-5 max-w-md ${rowBorderClass}`}>
                           <div className="flex items-start gap-3">
                             <div className="w-9 h-9 rounded-lg bg-[#f5b700]/25 dark:bg-[#f5c438]/20 border border-[#141413]/30 dark:border-[#f5c438]/40 text-[#141413] dark:text-[#f5c438] flex items-center justify-center shrink-0 mt-0.5">
                               <FileText size={16} />
@@ -627,7 +715,9 @@ export function ResumesPage() {
                           </div>
                         </td>
 
-                        <td className="py-3.5 px-4 whitespace-nowrap">
+                        <td
+                          className={`py-3.5 px-4 whitespace-nowrap ${rowBorderClass}`}
+                        >
                           <div className="flex flex-col items-start gap-1">
                             <Chip variant="amber" size="xs">
                               {resume.format
@@ -640,7 +730,7 @@ export function ResumesPage() {
                           </div>
                         </td>
 
-                        <td className="py-3.5 px-4">
+                        <td className={`py-3.5 px-4 ${rowBorderClass}`}>
                           {isInUse ? (
                             <div className="flex flex-wrap items-center gap-1.5 max-w-xs">
                               <Chip variant="blue" size="xs">
@@ -674,7 +764,9 @@ export function ResumesPage() {
                           )}
                         </td>
 
-                        <td className="py-3.5 px-4 whitespace-nowrap">
+                        <td
+                          className={`py-3.5 px-4 whitespace-nowrap ${rowBorderClass}`}
+                        >
                           <div className="font-mono-label text-xs text-[#474642] dark:text-[#c6c3b8]">
                             {formatShortDate(resume.createdAt)}
                           </div>
@@ -683,7 +775,9 @@ export function ResumesPage() {
                           </div>
                         </td>
 
-                        <td className="py-3.5 px-5 text-right">
+                        <td
+                          className={`py-3.5 px-5 text-right ${rowBorderClass}`}
+                        >
                           <div className="inline-flex items-center justify-end gap-1">
                             <button
                               type="button"
@@ -738,6 +832,15 @@ export function ResumesPage() {
                       </tr>
                     );
                   })}
+                  {paddingBottom > 0 && (
+                    <tr aria-hidden="true">
+                      <td
+                        colSpan={5}
+                        style={{ height: `${paddingBottom}px` }}
+                        className="p-0 border-0"
+                      />
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
