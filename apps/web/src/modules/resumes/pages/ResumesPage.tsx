@@ -403,7 +403,7 @@ export function ResumesPage() {
       ) : (
         !isError && (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="bg-gradient-to-br from-[#ffffff] to-[#fef9e7] dark:from-[#1b1d22] dark:to-[#222018] rounded-[14px] border-[1.5px] border-[#141413]/80 dark:border-[#e5e1d5]/30 p-4 shadow-[2px_2px_0_0_#141413] dark:shadow-[2px_2px_0_0_#070809] flex items-start gap-3.5">
+            <div className="bg-linear-to-br from-[#ffffff] to-[#fef9e7] dark:from-[#1b1d22] dark:to-[#222018] rounded-[14px] border-[1.5px] border-[#141413]/80 dark:border-[#e5e1d5]/30 p-4 shadow-[2px_2px_0_0_#141413] dark:shadow-[2px_2px_0_0_#070809] flex items-start gap-3.5">
               <div className="w-11 h-11 rounded-xl bg-[#f5b700] dark:bg-[#f5c438] text-[#141413] border-[1.5px] border-[#141413] dark:border-[#e5e1d5] flex items-center justify-center shrink-0">
                 <FileText size={20} />
               </div>
@@ -601,7 +601,7 @@ export function ResumesPage() {
                   ? { maxHeight: `${tableMaxHeight}px` }
                   : undefined
               }
-              className="overflow-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              className="overflow-auto scrollbar-none [&::-webkit-scrollbar]:hidden"
             >
               <table className="w-full text-left border-separate border-spacing-0">
                 <thead ref={theadRef} className="sticky top-0 z-10">
@@ -1015,6 +1015,7 @@ export function ResumesPage() {
         isOpen={isUploadModalOpen}
         onClose={closeUploadModal}
         maxWidthClass="max-w-lg"
+        showCloseButton={false}
         title="Upload resume"
         description="Store a resume version in Cloudinary so you can attach it to applications."
         footer={
