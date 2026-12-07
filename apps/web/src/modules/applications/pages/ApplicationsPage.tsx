@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   Briefcase,
   Building2,
-  Columns3,
   ExternalLink,
   GitCommitHorizontal,
+  History,
   MapPin,
   Pencil,
   Plus,
@@ -39,6 +40,10 @@ import { ApplicationsFilterCard } from "../components/ApplicationsFilterCard";
 import { ApplicationsKpiStrip } from "../components/ApplicationsKpiStrip";
 import { formatRelativeTime, formatShortDate } from "../utils/date.utils";
 
+const TABLE_VISIBLE_ROWS = 10;
+const ESTIMATED_ROW_HEIGHT = 69;
+const DEFAULT_HEADER_HEIGHT = 45;
+
 export function ApplicationsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialSearch = searchParams.get("search") || "";
@@ -56,6 +61,9 @@ export function ApplicationsPage() {
   const [deleteTarget, setDeleteTarget] = useState<JobApplication | null>(null);
 
   const deleteMutation = useDeleteApplication();
+  const tableScrollRef = useRef<HTMLDivElement>(null);
+  const theadRef = useRef<HTMLTableSectionElement>(null);
+  const [headerHeight, setHeaderHeight] = useState(DEFAULT_HEADER_HEIGHT);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -94,6 +102,60 @@ export function ApplicationsPage() {
 
   const { data: allApplications = [], isLoading: isAllLoading } =
     useApplicationsList({});
+
+  const rowVirtualizer = useVirtualizer({
+    count: applications.length,
+    getScrollElement: () => tableScrollRef.current,
+    estimateSize: () => ESTIMATED_ROW_HEIGHT,
+    getItemKey: (index) => applications[index]?.id ?? index,
+    overscan: 8,
+  });
+
+  useEffect(() => {
+    const thead = theadRef.current;
+    if (!thead) return;
+
+    const observer = new ResizeObserver((entries) => {
+      const height =
+        entries[0]?.borderBoxSize?.[0]?.blockSize ?? thead.offsetHeight;
+      if (height > 0) {
+        setHeaderHeight(Math.ceil(height));
+      }
+    });
+
+    observer.observe(thead);
+    return () => observer.disconnect();
+  }, [applications.length]);
+
+  useEffect(() => {
+    tableScrollRef.current?.scrollTo({ top: 0 });
+  }, [
+    debouncedSearch,
+    statusFilter,
+    workTypeFilter,
+    dateFrom,
+    dateTo,
+    sortBy,
+    sortOrder,
+  ]);
+
+  const virtualRows = rowVirtualizer.getVirtualItems();
+  const totalVirtualSize = rowVirtualizer.getTotalSize();
+  const paddingTop = virtualRows.length > 0 ? virtualRows[0].start : 0;
+  const paddingBottom =
+    virtualRows.length > 0
+      ? totalVirtualSize - virtualRows[virtualRows.length - 1].end
+      : 0;
+
+  const firstTenCount = Math.min(applications.length, TABLE_VISIBLE_ROWS);
+  const tenthMeasurement =
+    firstTenCount > 0
+      ? rowVirtualizer.measurementsCache[firstTenCount - 1]
+      : undefined;
+  const firstTenRowsHeight = tenthMeasurement
+    ? tenthMeasurement.end
+    : firstTenCount * ESTIMATED_ROW_HEIGHT;
+  const tableMaxHeight = headerHeight + firstTenRowsHeight;
 
   const hasActiveFilters = Boolean(
     search.trim() || statusFilter || workTypeFilter || dateFrom || dateTo,
@@ -154,9 +216,9 @@ export function ApplicationsPage() {
 
           <div className="flex items-center gap-2.5">
             <Button variant="secondary" size="sm" asChild>
-              <Link to="/board">
-                <Columns3 size={15} />
-                <span>Kanban board</span>
+              <Link to="/activity">
+                <History size={15} />
+                <span>Recent activity</span>
               </Link>
             </Button>
             <Button variant="primary-blue" size="md" asChild>
@@ -259,163 +321,222 @@ export function ApplicationsPage() {
         <>
           {/* Desktop Table View */}
           <div className="hidden lg:block bg-[#ffffff] dark:bg-[#1b1d22] rounded-[14px] border-[1.5px] border-[#141413]/80 dark:border-[#e5e1d5]/30 shadow-[3px_3px_0_0_#141413] dark:shadow-[3px_3px_0_0_#070809] overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b-[1.5px] border-[#141413]/15 dark:border-[#e5e1d5]/15 bg-[#ece9df]/70 dark:bg-[#181a1f] font-mono-label text-[10px] font-semibold uppercase tracking-[0.12em] text-[#474642] dark:text-[#c6c3b8]">
-                    <th className="py-3.5 px-5">Company & Role</th>
-                    <th className="py-3.5 px-4">Status</th>
-                    <th className="py-3.5 px-4">Work Type & Location</th>
-                    <th className="py-3.5 px-4">Applied</th>
-                    <th className="py-3.5 px-4">Flow</th>
-                    <th className="py-3.5 px-4">Source</th>
-                    <th className="py-3.5 px-5 text-right">Actions</th>
+            <div
+              ref={tableScrollRef}
+              style={
+                applications.length > TABLE_VISIBLE_ROWS
+                  ? { maxHeight: `${tableMaxHeight}px` }
+                  : undefined
+              }
+              className="overflow-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              <table className="w-full text-left border-separate border-spacing-0">
+                <thead ref={theadRef} className="sticky top-0 z-10">
+                  <tr className="font-mono-label text-[10px] font-semibold uppercase tracking-[0.12em] text-[#474642] dark:text-[#c6c3b8]">
+                    <th className="py-3.5 px-5 bg-[#f2f0e9] dark:bg-[#181a1f] border-b-[1.5px] border-[#141413]/15 dark:border-[#e5e1d5]/15">
+                      Company & Role
+                    </th>
+                    <th className="py-3.5 px-4 bg-[#f2f0e9] dark:bg-[#181a1f] border-b-[1.5px] border-[#141413]/15 dark:border-[#e5e1d5]/15">
+                      Status
+                    </th>
+                    <th className="py-3.5 px-4 bg-[#f2f0e9] dark:bg-[#181a1f] border-b-[1.5px] border-[#141413]/15 dark:border-[#e5e1d5]/15">
+                      Work Type & Location
+                    </th>
+                    <th className="py-3.5 px-4 bg-[#f2f0e9] dark:bg-[#181a1f] border-b-[1.5px] border-[#141413]/15 dark:border-[#e5e1d5]/15">
+                      Applied
+                    </th>
+                    <th className="py-3.5 px-4 bg-[#f2f0e9] dark:bg-[#181a1f] border-b-[1.5px] border-[#141413]/15 dark:border-[#e5e1d5]/15">
+                      Flow
+                    </th>
+                    <th className="py-3.5 px-4 bg-[#f2f0e9] dark:bg-[#181a1f] border-b-[1.5px] border-[#141413]/15 dark:border-[#e5e1d5]/15">
+                      Source
+                    </th>
+                    <th className="py-3.5 px-5 text-right bg-[#f2f0e9] dark:bg-[#181a1f] border-b-[1.5px] border-[#141413]/15 dark:border-[#e5e1d5]/15">
+                      Actions
+                    </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#141413]/10 dark:divide-[#e5e1d5]/10 text-sm">
-                  {applications.map((app) => (
-                    <tr
-                      key={app.id}
-                      className="hover:bg-[#f6f4ed]/85 dark:hover:bg-[#23262d]/60 transition-colors"
-                    >
-                      <td className="py-3.5 px-5 max-w-xs">
-                        <div className="flex items-start gap-3">
-                          <CompanyAvatar
-                            company={app.company}
-                            companyWebsite={app.companyWebsite}
-                            size="md"
-                          />
-                          <div className="min-w-0">
-                            <Link
-                              to={`/applications/${app.id}`}
-                              className="font-bold text-[#141413] dark:text-[#f2f0e8] hover:underline underline-offset-2 block truncate"
-                            >
-                              {app.jobTitle}
-                            </Link>
-                            <div className="flex items-center gap-2 text-xs text-[#5c5a54] dark:text-[#9e9b91] mt-0.5">
-                              {app.companyWebsite ? (
-                                <a
-                                  href={app.companyWebsite}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="truncate font-medium text-[#474642] dark:text-[#c6c3b8] hover:text-[#141413] dark:hover:text-[#f5c438] hover:underline underline-offset-2"
-                                  title={`Visit ${app.company} website`}
-                                >
-                                  {app.company}
-                                </a>
-                              ) : (
-                                <span className="truncate font-medium text-[#474642] dark:text-[#c6c3b8]">
-                                  {app.company}
-                                </span>
-                              )}
-                              {app.salary && (
-                                <>
-                                  <span>•</span>
-                                  <span className="truncate">{app.salary}</span>
-                                </>
-                              )}
-                              {app.jobLink && (
-                                <a
-                                  href={app.jobLink}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  aria-label={`Open job posting for ${app.jobTitle} at ${app.company}`}
-                                  className="text-[#5c5a54] hover:text-[#141413] dark:hover:text-[#f5c438] shrink-0"
-                                >
-                                  <ExternalLink size={12} />
-                                </a>
-                              )}
+                <tbody className="text-sm">
+                  {paddingTop > 0 && (
+                    <tr aria-hidden="true">
+                      <td
+                        colSpan={7}
+                        style={{ height: `${paddingTop}px` }}
+                        className="p-0 border-0"
+                      />
+                    </tr>
+                  )}
+                  {virtualRows.map((virtualRow) => {
+                    const app = applications[virtualRow.index];
+                    const rowBorderClass =
+                      virtualRow.index < applications.length - 1
+                        ? "border-b border-[#141413]/10 dark:border-[#e5e1d5]/10"
+                        : "";
+                    return (
+                      <tr
+                        key={app.id}
+                        data-index={virtualRow.index}
+                        ref={rowVirtualizer.measureElement}
+                        className="hover:bg-[#f6f4ed] dark:hover:bg-[#23262d] transition-colors"
+                      >
+                        <td className={`py-3.5 px-5 max-w-xs ${rowBorderClass}`}>
+                          <div className="flex items-start gap-3">
+                            <CompanyAvatar
+                              company={app.company}
+                              companyWebsite={app.companyWebsite}
+                              size="md"
+                            />
+                            <div className="min-w-0">
+                              <Link
+                                to={`/applications/${app.id}`}
+                                className="font-bold text-[#141413] dark:text-[#f2f0e8] hover:underline underline-offset-2 block truncate"
+                              >
+                                {app.jobTitle}
+                              </Link>
+                              <div className="flex items-center gap-2 text-xs text-[#5c5a54] dark:text-[#9e9b91] mt-0.5">
+                                {app.companyWebsite ? (
+                                  <a
+                                    href={app.companyWebsite}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="truncate font-medium text-[#474642] dark:text-[#c6c3b8] hover:text-[#141413] dark:hover:text-[#f5c438] hover:underline underline-offset-2"
+                                    title={`Visit ${app.company} website`}
+                                  >
+                                    {app.company}
+                                  </a>
+                                ) : (
+                                  <span className="truncate font-medium text-[#474642] dark:text-[#c6c3b8]">
+                                    {app.company}
+                                  </span>
+                                )}
+                                {app.salary && (
+                                  <>
+                                    <span>•</span>
+                                    <span className="truncate">
+                                      {app.salary}
+                                    </span>
+                                  </>
+                                )}
+                                {app.jobLink && (
+                                  <a
+                                    href={app.jobLink}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label={`Open job posting for ${app.jobTitle} at ${app.company}`}
+                                    className="text-[#5c5a54] hover:text-[#141413] dark:hover:text-[#f5c438] shrink-0"
+                                  >
+                                    <ExternalLink size={12} />
+                                  </a>
+                                )}
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      </td>
+                        </td>
 
-                      <td className="py-3.5 px-4">
-                        <button
-                          type="button"
-                          onClick={() => setStatusTarget(app)}
-                          title="Click to update status"
-                          className="cursor-pointer hover:opacity-85 transition-opacity rounded-md"
-                        >
-                          <StatusBadge status={app.status} />
-                        </button>
-                      </td>
-
-                      <td className="py-3.5 px-4">
-                        <div className="flex flex-col items-start gap-1">
-                          <Chip variant="neutral" size="xs">
-                            {WORK_TYPE_LABELS[app.workType]}
-                          </Chip>
-                          <span className="text-xs text-[#5c5a54] dark:text-[#9e9b91] flex items-center gap-1">
-                            <MapPin size={11} className="shrink-0" />
-                            <span className="truncate max-w-36">
-                              {app.location}
-                            </span>
-                          </span>
-                        </div>
-                      </td>
-
-                      <td className="py-3.5 px-4 font-mono-label text-xs text-[#474642] dark:text-[#c6c3b8] whitespace-nowrap">
-                        {formatShortDate(app.appliedDate)}
-                      </td>
-
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <Link
-                          to={`/applications/${app.id}`}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#f6f4ed] dark:bg-[#181a1f] border border-[#141413]/15 dark:border-[#e5e1d5]/15 hover:border-[#141413] dark:hover:border-[#f5c438] text-xs font-medium text-[#141413] dark:text-[#f2f0e8] transition-colors"
-                          title="View application flow and status timeline"
-                        >
-                          <GitCommitHorizontal
-                            size={13}
-                            className="text-[#d99b00] dark:text-[#f5c438]"
-                          />
-                          <span className="font-mono-label text-[11px]">
-                            {app.statusHistory.length}{" "}
-                            {app.statusHistory.length === 1 ? "step" : "steps"}
-                          </span>
-                          <span className="text-[#5c5a54] dark:text-[#9e9b91] text-[11px]">
-                            • {formatRelativeTime(app.updatedAt)}
-                          </span>
-                        </Link>
-                      </td>
-
-                      <td className="py-3.5 px-4 text-xs text-[#474642] dark:text-[#c6c3b8]">
-                        {app.source}
-                      </td>
-
-                      <td className="py-3.5 px-5 text-right">
-                        <div className="inline-flex items-center justify-end gap-1">
+                        <td className={`py-3.5 px-4 ${rowBorderClass}`}>
                           <button
                             type="button"
                             onClick={() => setStatusTarget(app)}
-                            aria-label={`Change status for ${app.company}`}
-                            title="Update status"
-                            className="p-2 rounded-lg text-[#474642] hover:text-[#141413] hover:bg-[#f5b700]/25 dark:text-[#c6c3b8] dark:hover:text-[#f5c438] dark:hover:bg-[#23262d] transition-colors cursor-pointer"
+                            title="Click to update status"
+                            className="cursor-pointer hover:opacity-85 transition-opacity rounded-md"
                           >
-                            <RefreshCw size={15} />
+                            <StatusBadge status={app.status} />
                           </button>
+                        </td>
+
+                        <td className={`py-3.5 px-4 ${rowBorderClass}`}>
+                          <div className="flex flex-col items-start gap-1">
+                            <Chip variant="neutral" size="xs">
+                              {WORK_TYPE_LABELS[app.workType]}
+                            </Chip>
+                            <span className="text-xs text-[#5c5a54] dark:text-[#9e9b91] flex items-center gap-1">
+                              <MapPin size={11} className="shrink-0" />
+                              <span className="truncate max-w-36">
+                                {app.location}
+                              </span>
+                            </span>
+                          </div>
+                        </td>
+
+                        <td
+                          className={`py-3.5 px-4 font-mono-label text-xs text-[#474642] dark:text-[#c6c3b8] whitespace-nowrap ${rowBorderClass}`}
+                        >
+                          {formatShortDate(app.appliedDate)}
+                        </td>
+
+                        <td
+                          className={`py-3.5 px-4 whitespace-nowrap ${rowBorderClass}`}
+                        >
                           <Link
-                            to={`/applications/${app.id}/edit`}
-                            state={{ from: "/applications" }}
-                            aria-label={`Edit ${app.company} ${app.jobTitle}`}
-                            title="Edit application"
-                            className="inline-flex items-center justify-center p-2 rounded-lg text-[#474642] hover:text-[#141413] hover:bg-[#f5b700]/25 dark:text-[#c6c3b8] dark:hover:text-[#f5c438] dark:hover:bg-[#23262d] transition-colors"
+                            to={`/applications/${app.id}`}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#f6f4ed] dark:bg-[#181a1f] border border-[#141413]/15 dark:border-[#e5e1d5]/15 hover:border-[#141413] dark:hover:border-[#f5c438] text-xs font-medium text-[#141413] dark:text-[#f2f0e8] transition-colors"
+                            title="View application flow and status timeline"
                           >
-                            <Pencil size={15} />
+                            <GitCommitHorizontal
+                              size={13}
+                              className="text-[#d99b00] dark:text-[#f5c438]"
+                            />
+                            <span className="font-mono-label text-[11px]">
+                              {app.statusHistory.length}{" "}
+                              {app.statusHistory.length === 1 ? "step" : "steps"}
+                            </span>
+                            <span className="text-[#5c5a54] dark:text-[#9e9b91] text-[11px]">
+                              • {formatRelativeTime(app.updatedAt)}
+                            </span>
                           </Link>
-                          <button
-                            type="button"
-                            onClick={() => setDeleteTarget(app)}
-                            aria-label={`Delete ${app.company} ${app.jobTitle}`}
-                            title="Delete application"
-                            className="p-2 rounded-lg text-[#474642] hover:text-red-700 hover:bg-red-500/12 dark:text-[#c6c3b8] dark:hover:text-rose-400 dark:hover:bg-red-950/40 transition-colors cursor-pointer"
-                          >
-                            <Trash2 size={15} />
-                          </button>
-                        </div>
-                      </td>
+                        </td>
+
+                        <td
+                          className={`py-3.5 px-4 text-xs text-[#474642] dark:text-[#c6c3b8] ${rowBorderClass}`}
+                        >
+                          {app.source}
+                        </td>
+
+                        <td
+                          className={`py-3.5 px-5 text-right ${rowBorderClass}`}
+                        >
+                          <div className="inline-flex items-center justify-end gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setStatusTarget(app)}
+                              aria-label={`Change status for ${app.company}`}
+                              title="Update status"
+                              className="p-2 rounded-lg text-[#474642] hover:text-[#141413] hover:bg-[#f5b700]/25 dark:text-[#c6c3b8] dark:hover:text-[#f5c438] dark:hover:bg-[#23262d] transition-colors cursor-pointer"
+                            >
+                              <RefreshCw size={15} />
+                            </button>
+                            <Link
+                              to={`/applications/${app.id}/edit`}
+                              state={{ from: "/applications" }}
+                              aria-label={`Edit ${app.company} ${app.jobTitle}`}
+                              title="Edit application"
+                              className="inline-flex items-center justify-center p-2 rounded-lg text-[#474642] hover:text-[#141413] hover:bg-[#f5b700]/25 dark:text-[#c6c3b8] dark:hover:text-[#f5c438] dark:hover:bg-[#23262d] transition-colors"
+                            >
+                              <Pencil size={15} />
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() => setDeleteTarget(app)}
+                              aria-label={`Delete ${app.company} ${app.jobTitle}`}
+                              title="Delete application"
+                              className="p-2 rounded-lg text-[#474642] hover:text-red-700 hover:bg-red-500/12 dark:text-[#c6c3b8] dark:hover:text-rose-400 dark:hover:bg-red-950/40 transition-colors cursor-pointer"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {paddingBottom > 0 && (
+                    <tr aria-hidden="true">
+                      <td
+                        colSpan={7}
+                        style={{ height: `${paddingBottom}px` }}
+                        className="p-0 border-0"
+                      />
                     </tr>
-                  ))}
+                  )}
                 </tbody>
               </table>
             </div>
