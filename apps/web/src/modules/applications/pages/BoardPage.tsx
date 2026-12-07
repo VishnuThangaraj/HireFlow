@@ -19,6 +19,8 @@ import {
   GripVertical,
   List,
   MapPin,
+  Maximize2,
+  Minimize2,
   Plus,
   RefreshCw,
 } from "lucide-react";
@@ -178,11 +180,13 @@ function KanbanColumn({
   items,
   onOpenMoveModal,
   onAddInColumn,
+  isExpanded = false,
 }: {
   statusKey: ApplicationStatus;
   items: JobApplication[];
   onOpenMoveModal: (app: JobApplication) => void;
   onAddInColumn: (status: ApplicationStatus) => void;
+  isExpanded?: boolean;
 }) {
   const meta = getStatusMeta(statusKey);
   const { setNodeRef, isOver } = useDroppable({
@@ -194,7 +198,10 @@ function KanbanColumn({
       ref={setNodeRef}
       aria-label={`${meta.label} column (${items.length})`}
       className={cn(
-        "w-74 shrink-0 flex flex-col rounded-[14px] bg-[#ece9df]/80 dark:bg-[#181a1f] border-[1.5px] border-[#141413]/20 dark:border-[#e5e1d5]/20 border-t-4 transition-colors min-h-64 max-h-[calc(100vh-18rem)]",
+        "shrink-0 flex flex-col rounded-[14px] bg-[#ece9df]/80 dark:bg-[#181a1f] border-[1.5px] border-[#141413]/20 dark:border-[#e5e1d5]/20 border-t-4 transition-colors min-h-64",
+        isExpanded
+          ? "w-80 h-full max-h-full"
+          : "w-74 max-h-[calc(100vh-18rem)]",
         meta.columnAccentClass,
         isOver &&
           "ring-2 ring-[#f5b700] dark:ring-[#f5c438] bg-[#f5b700]/15 dark:bg-[#f5c438]/12",
@@ -266,6 +273,7 @@ export function BoardPage() {
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
   const [moveModalApp, setMoveModalApp] = useState<JobApplication | null>(null);
+  const [isExpanded, setIsExpanded] = useState(false);
 
   const navigate = useNavigate();
   const changeStatusMutation = useChangeApplicationStatus();
@@ -276,6 +284,25 @@ export function BoardPage() {
     }, 220);
     return () => clearTimeout(timer);
   }, [search]);
+
+  useEffect(() => {
+    if (!isExpanded) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !moveModalApp) {
+        setIsExpanded(false);
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = originalOverflow;
+    };
+  }, [isExpanded, moveModalApp]);
 
   const {
     data: applications = [],
@@ -513,70 +540,116 @@ export function BoardPage() {
           }
         />
       ) : (
-        <section
-          aria-label="Kanban pipeline stages"
-          className="bg-[#ffffff] dark:bg-[#1b1d22] rounded-[14px] border-[1.5px] border-[#141413]/80 dark:border-[#e5e1d5]/30 shadow-[3px_3px_0_0_#141413] dark:shadow-[3px_3px_0_0_#070809] overflow-hidden"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b-[1.5px] border-[#141413]/12 dark:border-[#e5e1d5]/12 bg-[#ece9df]/55 dark:bg-[#181a1f]">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-[#f5b700] dark:bg-[#f5c438] text-[#141413] border-[1.5px] border-[#141413] dark:border-[#e5e1d5] flex items-center justify-center shrink-0">
-                <Columns3 size={16} />
+        <>
+          {isExpanded && (
+            <div
+              aria-hidden="true"
+              onClick={() => setIsExpanded(false)}
+              className="fixed inset-0 z-40 bg-[#141413]/55 dark:bg-black/70 backdrop-blur-[2px]"
+            />
+          )}
+
+          <section
+            aria-label="Kanban pipeline stages"
+            className={cn(
+              "bg-[#ffffff] dark:bg-[#1b1d22] overflow-hidden flex flex-col",
+              isExpanded
+                ? "fixed inset-3 sm:inset-5 z-40 rounded-[16px] border-2 border-[#141413] dark:border-[#e5e1d5]/70 shadow-[6px_6px_0_0_#141413] dark:shadow-[6px_6px_0_0_#070809]"
+                : "rounded-[14px] border-[1.5px] border-[#141413]/80 dark:border-[#e5e1d5]/30 shadow-[3px_3px_0_0_#141413] dark:shadow-[3px_3px_0_0_#070809]",
+            )}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b-[1.5px] border-[#141413]/12 dark:border-[#e5e1d5]/12 bg-[#ece9df]/55 dark:bg-[#181a1f] shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-[#f5b700] dark:bg-[#f5c438] text-[#141413] border-[1.5px] border-[#141413] dark:border-[#e5e1d5] flex items-center justify-center shrink-0">
+                  <Columns3 size={16} />
+                </div>
+                <div>
+                  <h2 className="text-sm font-bold text-[#141413] dark:text-[#f2f0e8]">
+                    Pipeline Stages
+                  </h2>
+                  <p className="text-[11px] text-[#5c5a54] dark:text-[#9e9b91]">
+                    Showing {visibleStatuses.length} stage
+                    {visibleStatuses.length === 1 ? "" : "s"} • Drag &amp; drop
+                    cards to update status
+                  </p>
+                </div>
               </div>
-              <div>
-                <h2 className="text-sm font-bold text-[#141413] dark:text-[#f2f0e8]">
-                  Pipeline Stages
-                </h2>
-                <p className="text-[11px] text-[#5c5a54] dark:text-[#9e9b91]">
-                  Showing {visibleStatuses.length} stage
-                  {visibleStatuses.length === 1 ? "" : "s"} • Drag &amp; drop
-                  cards to update status
-                </p>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="font-mono-label text-[11px] font-semibold px-2.5 py-1 rounded-md bg-[#ffffff] dark:bg-[#1b1d22] text-[#474642] dark:text-[#c6c3b8] border border-[#141413]/15 dark:border-[#e5e1d5]/15">
+                  {activeStageCount} ACTIVE STAGE
+                  {activeStageCount === 1 ? "" : "S"}
+                </span>
+
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setIsExpanded((prev) => !prev)}
+                  aria-pressed={isExpanded}
+                >
+                  {isExpanded ? (
+                    <Minimize2 size={14} />
+                  ) : (
+                    <Maximize2 size={14} />
+                  )}
+                  <span>{isExpanded ? "Collapse view" : "Expand view"}</span>
+                </Button>
               </div>
             </div>
 
-            <span className="font-mono-label text-[11px] font-semibold px-2.5 py-1 rounded-md bg-[#ffffff] dark:bg-[#1b1d22] text-[#474642] dark:text-[#c6c3b8] border border-[#141413]/15 dark:border-[#e5e1d5]/15">
-              {activeStageCount} ACTIVE STAGE{activeStageCount === 1 ? "" : "S"}
-            </span>
-          </div>
-
-          <div className="p-4 sm:p-5 bg-[#f6f4ed]/60 dark:bg-[#131417]/40">
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCorners}
-              onDragStart={handleDragStart}
-              onDragEnd={handleDragEnd}
+            <div
+              className={cn(
+                "p-4 sm:p-5 bg-[#f6f4ed]/60 dark:bg-[#131417]/40",
+                isExpanded && "flex-1 min-h-0 flex flex-col",
+              )}
             >
-              <div className="flex gap-4 overflow-x-auto pb-2 hf-scrollbar items-start">
-                {visibleStatuses.map((statusMeta) => (
-                  <KanbanColumn
-                    key={statusMeta.key}
-                    statusKey={statusMeta.key}
-                    items={groupedByStatus.get(statusMeta.key) ?? []}
-                    onOpenMoveModal={(app) => setMoveModalApp(app)}
-                    onAddInColumn={(status) =>
-                      navigate(
-                        `/applications/new?status=${encodeURIComponent(status)}`,
-                        { state: { from: "/board" } },
-                      )
-                    }
-                  />
-                ))}
-              </div>
-
-              <DragOverlay>
-                {activeDragApp ? (
-                  <div className="w-72">
-                    <KanbanCardContent
-                      application={activeDragApp}
-                      onOpenMoveModal={() => {}}
-                      isOverlay
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCorners}
+                onDragStart={handleDragStart}
+                onDragEnd={handleDragEnd}
+              >
+                <div
+                  className={cn(
+                    "flex gap-4 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+                    isExpanded
+                      ? "items-stretch flex-1 min-h-0"
+                      : "items-start",
+                  )}
+                >
+                  {visibleStatuses.map((statusMeta) => (
+                    <KanbanColumn
+                      key={statusMeta.key}
+                      statusKey={statusMeta.key}
+                      items={groupedByStatus.get(statusMeta.key) ?? []}
+                      isExpanded={isExpanded}
+                      onOpenMoveModal={(app) => setMoveModalApp(app)}
+                      onAddInColumn={(status) =>
+                        navigate(
+                          `/applications/new?status=${encodeURIComponent(status)}`,
+                          { state: { from: "/board" } },
+                        )
+                      }
                     />
-                  </div>
-                ) : null}
-              </DragOverlay>
-            </DndContext>
-          </div>
-        </section>
+                  ))}
+                </div>
+
+                <DragOverlay>
+                  {activeDragApp ? (
+                    <div className={isExpanded ? "w-80" : "w-72"}>
+                      <KanbanCardContent
+                        application={activeDragApp}
+                        onOpenMoveModal={() => {}}
+                        isOverlay
+                      />
+                    </div>
+                  ) : null}
+                </DragOverlay>
+              </DndContext>
+            </div>
+          </section>
+        </>
       )}
 
       <StatusUpdateModal
