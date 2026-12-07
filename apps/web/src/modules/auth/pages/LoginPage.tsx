@@ -184,7 +184,6 @@ export function LoginPage() {
 
       <footer className="w-full max-w-5xl mx-auto flex items-center justify-between text-xs text-[#5c5a54] dark:text-[#9e9b91] py-2">
         <span className="font-mono-label">HIREFLOW // JOB TRACKER</span>
-        <span>Paper & Graphite Theme</span>
       </footer>
     </div>
   );

@@ -49,24 +49,26 @@ export function ApplicationsOverTimeChart({
               aria-label={`Weekly applications chart: ${buckets
                 .map((b) => `${b.label}: ${b.count}`)
                 .join(", ")}`}
-              className="w-full pt-3"
+              className="w-full pt-3 flex-1 flex flex-col"
             >
-              <div className="grid grid-cols-8 gap-2 sm:gap-3 items-end h-44 border-b-2 border-[#141413]/25 dark:border-[#e5e1d5]/25 pb-2">
+              <div className="grid grid-cols-8 gap-2 sm:gap-3 items-end flex-1 min-h-44 border-b-2 border-[#141413]/25 dark:border-[#e5e1d5]/25 pb-2">
                 {buckets.map((bucket) => {
                   const heightPct =
                     bucket.count === 0
-                      ? 5
-                      : Math.max(16, Math.round((bucket.count / maxVal) * 100));
+                      ? 4
+                      : Math.max(14, Math.round((bucket.count / maxVal) * 84));
 
                   return (
                     <div
                       key={bucket.weekStart}
-                      className="flex flex-col items-center justify-end h-full gap-1.5 group"
+                      className="flex flex-col items-center justify-end h-full group"
                     >
-                      <span className="font-mono-label text-[11px] font-bold text-[#141413] dark:text-[#f2f0e8] tabular-nums">
-                        {bucket.count > 0 ? bucket.count : ""}
-                      </span>
-                      <div className="w-full max-w-10 flex-1 flex items-end justify-center">
+                      <div className="w-full max-w-10 h-full flex flex-col items-center justify-end gap-1.5">
+                        {bucket.count > 0 && (
+                          <span className="font-mono-label text-[11px] font-bold text-[#141413] dark:text-[#f2f0e8] tabular-nums leading-none">
+                            {bucket.count}
+                          </span>
+                        )}
                         <div
                           title={`Week of ${bucket.label}: ${bucket.count} application${
                             bucket.count === 1 ? "" : "s"

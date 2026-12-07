@@ -32,7 +32,7 @@ export function RecentActivityCard({
         </div>
 
         <Link
-          to="/applications"
+          to="/activity"
           className="inline-flex items-center gap-1 text-xs font-semibold text-[#141413] dark:text-[#f5c438] px-2.5 py-1.5 rounded-lg hover:bg-[#f5b700]/20 dark:hover:bg-[#f5c438]/15 transition-colors"
         >
           <span>View all</span>
@@ -64,7 +64,7 @@ export function RecentActivityCard({
           </div>
         ) : (
           <div className="divide-y divide-[#141413]/10 dark:divide-[#e5e1d5]/10">
-            {activities.map((item) => (
+            {activities.slice(0, 10).map((item) => (
               <Link
                 key={item.id}
                 to={`/applications/${item.applicationId}`}

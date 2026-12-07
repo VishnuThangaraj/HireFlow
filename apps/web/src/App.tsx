@@ -10,6 +10,9 @@ const RegisterPage = lazy(() => import("@/modules/auth/pages/RegisterPage"));
 const DashboardPage = lazy(
   () => import("@/modules/dashboard/pages/DashboardPage"),
 );
+const RecentActivityPage = lazy(
+  () => import("@/modules/dashboard/pages/RecentActivityPage"),
+);
 const ApplicationsPage = lazy(
   () => import("@/modules/applications/pages/ApplicationsPage"),
 );
@@ -43,6 +46,7 @@ export function App() {
           <Route element={<AppLayout />}>
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
             <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/activity" element={<RecentActivityPage />} />
             <Route path="/applications" element={<ApplicationsPage />} />
             <Route path="/applications/new" element={<ApplicationFormPage />} />
             <Route

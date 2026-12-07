@@ -7,3 +7,10 @@ export function useDashboardOverview() {
     queryFn: dashboardApi.getOverview,
   });
 }
+
+export function useRecentActivity() {
+  return useQuery({
+    queryKey: ["dashboard", "activity"],
+    queryFn: dashboardApi.getRecentActivity,
+  });
+}
