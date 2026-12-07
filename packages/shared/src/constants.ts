@@ -40,3 +40,20 @@ export const COMMON_JOB_SOURCES = [
   "Recruiter Outreach",
   "Other",
 ] as const;
+
+export const PROFILE_IMAGE_MAX_MB = 2;
+export const PROFILE_IMAGE_MAX_BYTES = PROFILE_IMAGE_MAX_MB * 1024 * 1024;
+
+export const PROFILE_IMAGE_ALLOWED_EXTENSIONS = [
+  "jpg",
+  "jpeg",
+  "png",
+  "webp",
+] as const;
+
+export const PROFILE_IMAGE_ALLOWED_MIME_TYPES = [
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+] as const;

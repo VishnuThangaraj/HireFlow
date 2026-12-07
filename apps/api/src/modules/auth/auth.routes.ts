@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { requireAuth } from "../../middleware/auth.middleware.js";
+import { profileImageUploadMiddleware } from "../../middleware/upload.middleware.js";
 import validate from "../../middleware/validate.middleware.js";
 import {
   changePassword,
@@ -7,7 +8,9 @@ import {
   logout,
   me,
   register,
+  removeProfileImage,
   updateProfile,
+  updateProfileImage,
 } from "./auth.controller.js";
 import {
   changePasswordSchema,
@@ -34,5 +37,12 @@ router.patch(
   validate(changePasswordSchema),
   changePassword,
 );
+router.patch(
+  "/me/profile-image",
+  requireAuth,
+  profileImageUploadMiddleware,
+  updateProfileImage,
+);
+router.delete("/me/profile-image", requireAuth, removeProfileImage);
 
 export default router;

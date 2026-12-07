@@ -1,10 +1,18 @@
 import dotenv from "dotenv";
+import { PROFILE_IMAGE_MAX_BYTES } from "@hireflow/shared";
 
 dotenv.config();
 
 const optional = (name: string, fallback = ""): string => {
   const value = process.env[name];
   return value && value.trim().length > 0 ? value.trim() : fallback;
+};
+
+const optionalPositiveInt = (name: string, fallback: number): number => {
+  const raw = process.env[name];
+  if (!raw || raw.trim().length === 0) return fallback;
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : fallback;
 };
 
 export const normalizeOrigin = (origin: string): string =>
@@ -47,6 +55,10 @@ const env = {
   CLOUDINARY_FOLDER_NAME: optional("CLOUDINARY_FOLDER_NAME", "hireflow"),
   CLOUDINARY_API_KEY: optional("CLOUDINARY_API_KEY"),
   CLOUDINARY_API_SECRET: optional("CLOUDINARY_API_SECRET"),
+  PROFILE_IMAGE_MAX_BYTES: optionalPositiveInt(
+    "PROFILE_IMAGE_MAX_BYTES",
+    PROFILE_IMAGE_MAX_BYTES,
+  ),
 };
 
 export default env;

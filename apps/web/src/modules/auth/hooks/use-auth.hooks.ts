@@ -107,6 +107,32 @@ export function useUpdateProfile() {
   });
 }
 
+export function useUpdateProfileImage() {
+  const queryClient = useQueryClient();
+  const setSession = useAuthStore((s) => s.setSession);
+
+  return useMutation({
+    mutationFn: (file: File) => authApi.updateProfileImage(file),
+    onSuccess: (data) => {
+      setSession(data.user);
+      queryClient.setQueryData(AUTH_ME_QUERY_KEY, data.user);
+    },
+  });
+}
+
+export function useDeleteProfileImage() {
+  const queryClient = useQueryClient();
+  const setSession = useAuthStore((s) => s.setSession);
+
+  return useMutation({
+    mutationFn: () => authApi.deleteProfileImage(),
+    onSuccess: (data) => {
+      setSession(data.user);
+      queryClient.setQueryData(AUTH_ME_QUERY_KEY, data.user);
+    },
+  });
+}
+
 export function useChangePassword() {
   return useMutation({
     mutationFn: (payload: ChangePasswordPayload) =>

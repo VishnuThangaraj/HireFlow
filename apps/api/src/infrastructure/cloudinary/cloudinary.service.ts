@@ -28,6 +28,7 @@ export interface CloudinaryUploadOptions {
   unique_filename?: boolean;
   overwrite?: boolean;
   type?: CloudinaryDeliveryType;
+  transformation?: Array<Record<string, unknown>> | Record<string, unknown>;
 }
 
 export interface CloudinaryAssetDescriptor {
@@ -39,9 +40,16 @@ export interface CloudinaryAssetDescriptor {
   fileUrl?: string;
 }
 
+function getBaseCloudinaryFolder(): string {
+  return (env.CLOUDINARY_FOLDER_NAME || "hireflow").replace(/^\/+|\/+$/g, "");
+}
+
 export function getDefaultResumesFolder(): string {
-  const base = (env.CLOUDINARY_FOLDER_NAME || "hireflow").replace(/^\/+|\/+$/g, "");
-  return `${base}/resumes`;
+  return `${getBaseCloudinaryFolder()}/resumes`;
+}
+
+export function getDefaultProfileImagesFolder(): string {
+  return `${getBaseCloudinaryFolder()}/profile-images`;
 }
 
 /**
@@ -64,6 +72,7 @@ export function uploadBufferToCloudinary(
       unique_filename: options.unique_filename ?? true,
       overwrite: options.overwrite,
       type: options.type ?? "upload",
+      transformation: options.transformation,
       agent: cloudinaryHttpsAgent,
       timeout: CLOUDINARY_UPLOAD_TIMEOUT_MS,
     };

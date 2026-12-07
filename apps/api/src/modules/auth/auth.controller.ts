@@ -4,10 +4,12 @@ import { asyncHandler } from "../../common/utils/asyncHandler.js";
 import { sendResponse } from "../../common/utils/response.js";
 import {
   changeUserPassword,
+  deleteUserProfileImage,
   getCurrentUser,
   loginUser,
   registerUser,
   updateUserProfile,
+  updateUserProfileImage,
 } from "./auth.service.js";
 import type {
   ChangePasswordInput,
@@ -75,5 +77,19 @@ export const changePassword = asyncHandler(
     const input = req.body as ChangePasswordInput;
     await changeUserPassword(req.user!.id, input);
     return sendResponse(res, 200, "Password updated successfully");
+  },
+);
+
+export const updateProfileImage = asyncHandler(
+  async (req: Request, res: Response) => {
+    const result = await updateUserProfileImage(req.user!.id, req.file);
+    return sendResponse(res, 200, "Profile image updated successfully", result);
+  },
+);
+
+export const removeProfileImage = asyncHandler(
+  async (req: Request, res: Response) => {
+    const result = await deleteUserProfileImage(req.user!.id);
+    return sendResponse(res, 200, "Profile image removed successfully", result);
   },
 );

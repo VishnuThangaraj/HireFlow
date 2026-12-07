@@ -1,11 +1,19 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
+  PROFILE_IMAGE_ALLOWED_EXTENSIONS,
+  PROFILE_IMAGE_ALLOWED_MIME_TYPES,
+  PROFILE_IMAGE_MAX_BYTES,
+  PROFILE_IMAGE_MAX_MB,
+} from "@hireflow/shared";
+import {
   Calendar,
+  Camera,
   KeyRound,
+  Loader2,
   LogOut,
   Mail,
   Monitor,
@@ -13,18 +21,29 @@ import {
   RotateCcw,
   Save,
   Sun,
+  Trash2,
+  Upload,
   User,
 } from "lucide-react";
-import { Button, Checkbox, TextBox, toast } from "@/components/ui";
+import {
+  Button,
+  Checkbox,
+  ConfirmDialog,
+  TextBox,
+  toast,
+} from "@/components/ui";
 import { extractApiErrorMessage } from "@/common/service/api";
 import { useTheme } from "@/common/theme/useTheme";
 import type { Theme } from "@/common/theme/theme.types";
 import { cn } from "@/lib/utils";
+import { UserAvatar } from "../components/UserAvatar";
 import {
   useAuth,
   useChangePassword,
+  useDeleteProfileImage,
   useLogout,
   useUpdateProfile,
+  useUpdateProfileImage,
 } from "../hooks/use-auth.hooks";
 
 const profileFormSchema = z.object({
@@ -73,11 +92,40 @@ const THEME_OPTIONS: Array<{
   { value: "system", label: "System", icon: Monitor },
 ];
 
-function getInitials(name?: string): string {
-  if (!name) return "U";
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+const PROFILE_IMAGE_ACCEPT = PROFILE_IMAGE_ALLOWED_EXTENSIONS.map(
+  (ext) => `.${ext}`,
+)
+  .concat(PROFILE_IMAGE_ALLOWED_MIME_TYPES)
+  .join(",");
+
+function formatImageSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function validateProfileImageFile(file: File): string | null {
+  if (file.size === 0) {
+    return "Please choose a non-empty image file.";
+  }
+
+  if (file.size > PROFILE_IMAGE_MAX_BYTES) {
+    return `Profile image must be ${PROFILE_IMAGE_MAX_MB} MB or smaller (selected file is ${formatImageSize(file.size)}).`;
+  }
+
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  const mime = file.type.toLowerCase();
+  const allowedExts = PROFILE_IMAGE_ALLOWED_EXTENSIONS as readonly string[];
+  const allowedMimes = PROFILE_IMAGE_ALLOWED_MIME_TYPES as readonly string[];
+
+  const extAllowed = ext.length > 0 && allowedExts.includes(ext);
+  const mimeAllowed = mime.length > 0 && allowedMimes.includes(mime);
+
+  if (!(extAllowed && (mimeAllowed || mime === "" || mime === "application/octet-stream"))) {
+    return "Unsupported file format. Please choose a JPG, JPEG, PNG, or WebP image.";
+  }
+
+  return null;
 }
 
 function formatMemberSince(iso?: string): string {
@@ -96,9 +144,14 @@ export function ProfilePage() {
   const { user } = useAuth();
   const { theme, setTheme } = useTheme();
   const updateProfileMutation = useUpdateProfile();
+  const updateProfileImageMutation = useUpdateProfileImage();
+  const deleteProfileImageMutation = useDeleteProfileImage();
   const changePasswordMutation = useChangePassword();
   const logoutMutation = useLogout();
 
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const [imageError, setImageError] = useState<string | null>(null);
+  const [isRemoveImageDialogOpen, setIsRemoveImageDialogOpen] = useState(false);
   const [profileServerError, setProfileServerError] = useState<string | null>(
     null,
   );
@@ -193,7 +246,59 @@ export function ProfilePage() {
     });
   };
 
-  const initials = getInitials(user?.name);
+  const isAvatarBusy =
+    updateProfileImageMutation.isPending || deleteProfileImageMutation.isPending;
+
+  const handleProfileImageSelected = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    const validationError = validateProfileImageFile(file);
+    if (validationError) {
+      setImageError(validationError);
+      toast.error("Invalid profile image", validationError);
+      return;
+    }
+
+    setImageError(null);
+    updateProfileImageMutation.mutate(file, {
+      onSuccess: () => {
+        toast.success("Profile photo updated", {
+          description: "Your new profile image has been saved.",
+        });
+      },
+      onError: (err) => {
+        const message = extractApiErrorMessage(
+          err,
+          "Failed to update profile image",
+        );
+        setImageError(message);
+        toast.error("Upload failed", message);
+      },
+    });
+  };
+
+  const handleConfirmRemoveImage = () => {
+    setImageError(null);
+    deleteProfileImageMutation.mutate(undefined, {
+      onSuccess: () => {
+        setIsRemoveImageDialogOpen(false);
+        toast.success("Profile photo removed", {
+          description: "Your profile image has been deleted.",
+        });
+      },
+      onError: (err) => {
+        const message = extractApiErrorMessage(
+          err,
+          "Failed to remove profile image",
+        );
+        setImageError(message);
+        toast.error("Remove failed", message);
+      },
+    });
+  };
+
   const memberSince = formatMemberSince(user?.createdAt);
 
   return (
@@ -218,17 +323,94 @@ export function ProfilePage() {
         <div className="lg:col-span-5 space-y-6">
           <section className="hf-card-strong p-6 space-y-5">
             <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-2xl bg-[#f5b700] dark:bg-[#f5c438] text-[#141413] border-2 border-[#141413] dark:border-[#e5e1d5] shadow-[3px_3px_0_0_#141413] dark:shadow-[3px_3px_0_0_#070809] text-xl font-bold flex items-center justify-center shrink-0">
-                {initials}
+              <div className="relative shrink-0">
+                <button
+                  type="button"
+                  onClick={() => avatarInputRef.current?.click()}
+                  disabled={isAvatarBusy}
+                  aria-label="Update profile photo"
+                  className="group relative block rounded-2xl cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f5b700]"
+                >
+                  <UserAvatar
+                    name={user?.name}
+                    imageUrl={user?.profileImageUrl}
+                    className="w-18 h-18 rounded-2xl border-2 border-[#141413] dark:border-[#e5e1d5] shadow-[3px_3px_0_0_#141413] dark:shadow-[3px_3px_0_0_#070809] text-xl"
+                  />
+                  <span
+                    className={cn(
+                      "absolute inset-0 rounded-2xl bg-[#141413]/55 text-[#ffffff] flex items-center justify-center transition-opacity",
+                      isAvatarBusy
+                        ? "opacity-100"
+                        : "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
+                    )}
+                  >
+                    {isAvatarBusy ? (
+                      <Loader2 size={20} className="animate-spin" />
+                    ) : (
+                      <Camera size={20} />
+                    )}
+                  </span>
+                </button>
               </div>
-              <div className="min-w-0 space-y-0.5">
+
+              <div className="min-w-0 space-y-1">
                 <h2 className="text-lg font-bold text-[#141413] dark:text-[#f2f0e8] truncate">
                   {user?.name || "HireFlow User"}
                 </h2>
                 <p className="text-xs text-[#5c5a54] dark:text-[#9e9b91] truncate">
                   {user?.email}
                 </p>
+                <p className="font-mono-label text-[10px] text-[#5c5a54] dark:text-[#9e9b91]">
+                  JPG, PNG, or WebP · Max {PROFILE_IMAGE_MAX_MB} MB
+                </p>
               </div>
+            </div>
+
+            <input
+              ref={avatarInputRef}
+              type="file"
+              accept={PROFILE_IMAGE_ACCEPT}
+              onChange={handleProfileImageSelected}
+              disabled={isAvatarBusy}
+              className="sr-only"
+            />
+
+            {imageError && (
+              <div
+                role="alert"
+                className="px-3.5 py-2.5 rounded-xl bg-red-500/12 border-[1.5px] border-red-600/35 text-xs font-semibold text-red-800 dark:text-rose-300"
+              >
+                {imageError}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="xs"
+                onClick={() => avatarInputRef.current?.click()}
+                loading={updateProfileImageMutation.isPending}
+                disabled={deleteProfileImageMutation.isPending}
+              >
+                <Upload size={13} />
+                <span>
+                  {user?.profileImageUrl ? "Change photo" : "Upload photo"}
+                </span>
+              </Button>
+
+              {user?.profileImageUrl && (
+                <Button
+                  type="button"
+                  variant="red"
+                  size="xs"
+                  onClick={() => setIsRemoveImageDialogOpen(true)}
+                  disabled={isAvatarBusy}
+                >
+                  <Trash2 size={13} />
+                  <span>Remove</span>
+                </Button>
+              )}
             </div>
 
             <div className="pt-4 border-t border-[#141413]/15 dark:border-[#e5e1d5]/15 flex items-center justify-between text-xs">
@@ -483,6 +665,15 @@ export function ProfilePage() {
           </section>
         </div>
       </div>
+      <ConfirmDialog
+        isOpen={isRemoveImageDialogOpen}
+        onClose={() => setIsRemoveImageDialogOpen(false)}
+        onConfirm={handleConfirmRemoveImage}
+        title="Remove profile photo?"
+        description="This will permanently delete your profile image from HireFlow and Cloudinary."
+        confirmLabel="Remove photo"
+        isLoading={deleteProfileImageMutation.isPending}
+      />
     </div>
   );
 }

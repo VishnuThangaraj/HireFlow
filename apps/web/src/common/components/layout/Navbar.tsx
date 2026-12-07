@@ -13,6 +13,7 @@ import {
 import { HireFlowLogo } from "@/common/components/HireFlowLogo";
 import { ThemeToggle } from "@/common/components/ThemeToggle";
 import { Button } from "@/components/ui";
+import { UserAvatar } from "@/modules/auth/components/UserAvatar";
 import { useAuth, useLogout } from "@/modules/auth/hooks/use-auth.hooks";
 import { cn } from "@/lib/utils";
 import { QuickSearchModal } from "./QuickSearchModal";
@@ -23,13 +24,6 @@ const NAV_LINKS = [
   { id: "board", label: "Kanban Board", to: "/board", icon: Columns3 },
   { id: "resumes", label: "Resumes", to: "/resumes", icon: FileText },
 ];
-
-function getInitials(name?: string): string {
-  if (!name) return "U";
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
 
 export function Navbar() {
   const navigate = useNavigate();
@@ -72,7 +66,6 @@ export function Navbar() {
     });
   };
 
-  const initials = getInitials(user?.name);
   const isRouteActive = (to: string) =>
     location.pathname === to || location.pathname.startsWith(`${to}/`);
 
@@ -146,9 +139,11 @@ export function Navbar() {
               aria-label="Account menu"
               className="flex items-center gap-2 h-9.5 p-1 pr-3 rounded-full bg-[#ffffff] dark:bg-[#1b1d22] border-[1.5px] border-[#141413]/80 dark:border-[#e5e1d5]/60 hover:bg-[#f5b700]/18 dark:hover:bg-[#f5c438]/18 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[2px_2px_0_0_#141413] dark:hover:shadow-[2px_2px_0_0_#070809] transition-all cursor-pointer"
             >
-              <span className="w-7 h-7 rounded-full bg-[#f5b700] dark:bg-[#f5c438] text-[#141413] border border-[#141413] text-[11px] font-bold flex items-center justify-center shrink-0">
-                {initials}
-              </span>
+              <UserAvatar
+                name={user?.name}
+                imageUrl={user?.profileImageUrl}
+                className="w-7 h-7 rounded-full border border-[#141413] text-[11px]"
+              />
               <span className="text-xs font-semibold text-[#141413] dark:text-[#f2f0e8] hidden sm:inline max-w-28 truncate">
                 {user?.name}
               </span>
@@ -157,9 +152,11 @@ export function Navbar() {
             {isAccountMenuOpen && (
               <div className="absolute right-0 mt-2.5 w-72 bg-[#ffffff] dark:bg-[#1b1d22] border-2 border-[#141413] dark:border-[#e5e1d5]/70 rounded-[14px] shadow-[4px_4px_0_0_#141413] dark:shadow-[4px_4px_0_0_#070809] p-4 z-50 space-y-3">
                 <div className="flex items-center gap-3 pb-3 border-b border-[#141413]/15 dark:border-[#e5e1d5]/15">
-                  <div className="w-11 h-11 rounded-xl bg-[#f5b700] dark:bg-[#f5c438] text-[#141413] border-[1.5px] border-[#141413] text-sm font-bold flex items-center justify-center shrink-0">
-                    {initials}
-                  </div>
+                  <UserAvatar
+                    name={user?.name}
+                    imageUrl={user?.profileImageUrl}
+                    className="w-11 h-11 rounded-xl border-[1.5px] border-[#141413] text-sm"
+                  />
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-[#141413] dark:text-[#f2f0e8] truncate">
                       {user?.name}

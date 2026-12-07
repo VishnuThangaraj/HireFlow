@@ -37,6 +37,23 @@ export const authApi = {
     return res.data.data!;
   },
 
+  async updateProfileImage(file: File): Promise<{ user: AuthUser }> {
+    const formData = new FormData();
+    formData.append("file", file);
+    const res = await api.patch<ApiResponse<{ user: AuthUser }>>(
+      "/auth/me/profile-image",
+      formData,
+    );
+    return res.data.data!;
+  },
+
+  async deleteProfileImage(): Promise<{ user: AuthUser }> {
+    const res = await api.delete<ApiResponse<{ user: AuthUser }>>(
+      "/auth/me/profile-image",
+    );
+    return res.data.data!;
+  },
+
   async changePassword(payload: ChangePasswordPayload): Promise<void> {
     await api.patch<ApiResponse<null>>("/auth/me/password", payload);
   },
