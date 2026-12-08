@@ -123,7 +123,7 @@ export function ApplicationFlowTimeline({
       </div>
 
       {/* Horizontal Flow Stepper */}
-      <div className="p-5 sm:p-6 overflow-x-auto hf-scrollbar">
+      <div className="p-5 sm:p-6 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div className="flex items-stretch gap-2.5 min-w-max">
           {chronologicalSteps.map((step, idx) => {
             const meta = getStatusMeta(step.toStatus);

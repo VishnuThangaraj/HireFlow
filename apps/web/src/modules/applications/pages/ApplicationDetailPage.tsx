@@ -11,6 +11,7 @@ import {
   FileText,
   Globe,
   History,
+  Link2,
   MapPin,
   Pencil,
   Trash2,
@@ -278,8 +279,8 @@ export function ApplicationDetailPage() {
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    <ExternalLink size={14} />
-                    <span>View post</span>
+                    <Link2 size={14} />
+                    <span>Post link</span>
                   </a>
                 </Button>
               )}
