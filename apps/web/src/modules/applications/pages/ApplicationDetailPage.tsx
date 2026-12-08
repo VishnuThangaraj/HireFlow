@@ -243,7 +243,9 @@ export function ApplicationDetailPage() {
             </div>
           </div>
 
-          {(application.companyWebsite || application.jobLink) && (
+          {(application.companyWebsite ||
+            application.jobLink ||
+            application.postLink) && (
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               {application.companyWebsite && (
                 <Button variant="secondary" size="sm" asChild>
@@ -266,6 +268,18 @@ export function ApplicationDetailPage() {
                   >
                     <ExternalLink size={14} />
                     <span>View job posting</span>
+                  </a>
+                </Button>
+              )}
+              {application.postLink && (
+                <Button variant="secondary" size="sm" asChild>
+                  <a
+                    href={application.postLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <ExternalLink size={14} />
+                    <span>View post</span>
                   </a>
                 </Button>
               )}

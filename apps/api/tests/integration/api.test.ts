@@ -153,6 +153,7 @@ describe("HireFlow API Integration & Multi-User Isolation", () => {
         company: "",
         jobTitle: "Engineer",
         jobLink: "not-a-url",
+        postLink: "also-not-a-url",
         location: "Remote",
         workType: "remote",
         source: "LinkedIn",
@@ -169,6 +170,7 @@ describe("HireFlow API Integration & Multi-User Isolation", () => {
         companyWebsite: "https://acme.example.com",
         jobTitle: "Senior Frontend Engineer",
         jobLink: "https://acme.example.com/jobs/1",
+        postLink: "https://linkedin.com/posts/acme-hiring-1",
         jobDescription: "Build scalable React and TypeScript interfaces.",
         location: "Bengaluru, IN",
         workType: "hybrid",
@@ -185,6 +187,10 @@ describe("HireFlow API Integration & Multi-User Isolation", () => {
     assert.equal(
       create1.data.data.application.companyWebsite,
       "https://acme.example.com",
+    );
+    assert.equal(
+      create1.data.data.application.postLink,
+      "https://linkedin.com/posts/acme-hiring-1",
     );
     assert.equal(
       create1.data.data.application.jobDescription,
@@ -245,9 +251,14 @@ describe("HireFlow API Integration & Multi-User Isolation", () => {
       body: {
         status: "round_1",
         statusNote: "Passed screen, tech round booked",
+        postLink: "https://linkedin.com/posts/acme-hiring-updated",
       },
     });
     assert.equal(move2.status, 200);
+    assert.equal(
+      move2.data.data.application.postLink,
+      "https://linkedin.com/posts/acme-hiring-updated",
+    );
     assert.equal(move2.data.data.application.status, "round_1");
     assert.equal(move2.data.data.application.statusHistory.length, 3);
     assert.equal(

@@ -29,6 +29,7 @@ export interface JobApplication {
   companyWebsite?: string;
   jobTitle: string;
   jobLink?: string;
+  postLink?: string;
   jobDescription?: string;
   location: string;
   workType: WorkType;
@@ -60,6 +61,7 @@ export interface CreateApplicationPayload {
   companyWebsite?: string;
   jobTitle: string;
   jobLink?: string;
+  postLink?: string;
   jobDescription?: string;
   location: string;
   workType: WorkType;

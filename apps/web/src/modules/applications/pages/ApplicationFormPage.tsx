@@ -66,6 +66,7 @@ const applicationFormSchema = z.object({
     .min(1, "Job title is required")
     .max(140, "Job title must be at most 140 characters"),
   jobLink: optionalHttpUrl("Job link"),
+  postLink: optionalHttpUrl("Post link"),
   jobDescription: z
     .string()
     .trim()
@@ -165,6 +166,7 @@ export function ApplicationFormPage() {
       companyWebsite: "",
       jobTitle: "",
       jobLink: "",
+      postLink: "",
       jobDescription: "",
       location: "",
       workType: "remote",
@@ -187,6 +189,7 @@ export function ApplicationFormPage() {
         companyWebsite: application.companyWebsite ?? "",
         jobTitle: application.jobTitle,
         jobLink: application.jobLink ?? "",
+        postLink: application.postLink ?? "",
         jobDescription: application.jobDescription ?? "",
         location: application.location,
         workType: application.workType,
@@ -205,6 +208,7 @@ export function ApplicationFormPage() {
         companyWebsite: "",
         jobTitle: "",
         jobLink: "",
+        postLink: "",
         jobDescription: "",
         location: "",
         workType: "remote",
@@ -232,6 +236,7 @@ export function ApplicationFormPage() {
       companyWebsite: values.companyWebsite || undefined,
       jobTitle: values.jobTitle,
       jobLink: values.jobLink || undefined,
+      postLink: isEdit ? values.postLink : values.postLink || undefined,
       jobDescription: values.jobDescription || undefined,
       location: values.location,
       workType: values.workType,
@@ -355,7 +360,7 @@ export function ApplicationFormPage() {
         noValidate
         className="space-y-6"
       >
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start lg:items-stretch">
           {/* Left Column: Structured Core Details & Pipeline Metadata */}
           <div className="lg:col-span-7 space-y-6">
             {/* Section 1: Role & Company */}
@@ -562,15 +567,26 @@ export function ApplicationFormPage() {
                     disabled={isPending}
                     {...register("jobLink")}
                   />
+
+                  <TextBox
+                    label="Post link (optional)"
+                    type="url"
+                    placeholder="https://linkedin.com/posts/..."
+                    containerClassName="sm:col-span-2"
+                    error={Boolean(errors.postLink)}
+                    helperText={errors.postLink?.message}
+                    disabled={isPending}
+                    {...register("postLink")}
+                  />
                 </div>
               </div>
             </section>
           </div>
 
           {/* Right Column: Job Description & Notes */}
-          <div className="lg:col-span-5 space-y-6">
+          <div className="lg:col-span-5 flex flex-col gap-6">
             {/* Section 3: Job Description */}
-            <section className="bg-[#ffffff] dark:bg-[#1b1d22] rounded-[14px] border-[1.5px] border-[#141413]/80 dark:border-[#e5e1d5]/30 shadow-[3px_3px_0_0_#141413] dark:shadow-[3px_3px_0_0_#070809] overflow-hidden">
+            <section className="flex-1 flex flex-col bg-[#ffffff] dark:bg-[#1b1d22] rounded-[14px] border-[1.5px] border-[#141413]/80 dark:border-[#e5e1d5]/30 shadow-[3px_3px_0_0_#141413] dark:shadow-[3px_3px_0_0_#070809] overflow-hidden">
               <div className="flex items-center gap-3 px-5 py-3.5 border-b-[1.5px] border-[#141413]/12 dark:border-[#e5e1d5]/12 bg-[#ece9df]/55 dark:bg-[#181a1f]">
                 <div className="w-8 h-8 rounded-lg bg-[#ece9df] dark:bg-[#23262d] text-[#141413] dark:text-[#f5c438] border-[1.5px] border-[#141413]/30 dark:border-[#e5e1d5]/30 flex items-center justify-center shrink-0">
                   <FileText size={16} />
@@ -585,13 +601,14 @@ export function ApplicationFormPage() {
                 </div>
               </div>
 
-              <div className="p-5 sm:p-6">
+              <div className="p-5 sm:p-6 flex-1 flex flex-col">
                 <TextArea
                   id="application-jd-input"
                   label="Full job description (optional)"
-                  rows={14}
+                  rows={18}
                   placeholder="Paste the full job description, responsibilities, qualifications, and perks here..."
-                  className="min-h-72 p-3.5 text-sm leading-relaxed"
+                  containerClassName="flex-1 flex flex-col"
+                  className="flex-1 min-h-72 p-3.5 text-sm leading-relaxed"
                   error={Boolean(errors.jobDescription)}
                   helperText={errors.jobDescription?.message}
                   disabled={isPending}

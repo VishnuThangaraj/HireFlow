@@ -7,6 +7,7 @@ import {
   ExternalLink,
   GitCommitHorizontal,
   History,
+  Link2,
   MapPin,
   Pencil,
   Plus,
@@ -423,9 +424,22 @@ export function ApplicationsPage() {
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     aria-label={`Open job posting for ${app.jobTitle} at ${app.company}`}
+                                    title="View job posting"
                                     className="text-[#5c5a54] hover:text-[#141413] dark:hover:text-[#f5c438] shrink-0"
                                   >
                                     <ExternalLink size={12} />
+                                  </a>
+                                )}
+                                {app.postLink && (
+                                  <a
+                                    href={app.postLink}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label={`Open post link for ${app.jobTitle} at ${app.company}`}
+                                    title="View post"
+                                    className="text-[#5c5a54] hover:text-[#141413] dark:hover:text-[#f5c438] shrink-0"
+                                  >
+                                    <Link2 size={12} />
                                   </a>
                                 )}
                               </div>

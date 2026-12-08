@@ -21,6 +21,7 @@ export interface IApplication extends Document {
   companyWebsite?: string;
   jobTitle: string;
   jobLink?: string;
+  postLink?: string;
   jobDescription?: string;
   location: string;
   workType: WorkType;
@@ -91,6 +92,11 @@ const applicationSchema = new Schema<IApplication>(
       maxlength: 140,
     },
     jobLink: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+    },
+    postLink: {
       type: String,
       trim: true,
       maxlength: 500,
