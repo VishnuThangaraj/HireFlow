@@ -33,7 +33,10 @@ export const create = asyncHandler(async (req: Request, res: Response) => {
 });
 
 export const getOne = asyncHandler(async (req: Request, res: Response) => {
-  const application = await getApplicationById(req.user!.id, String(req.params.id));
+  const application = await getApplicationById(
+    req.user!.id,
+    String(req.params.id),
+  );
   return sendResponse(res, 200, "Application fetched", { application });
 });
 

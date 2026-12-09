@@ -231,20 +231,22 @@ export function ApplicationFormPage() {
 
   const onSubmit = (values: ApplicationFormValues) => {
     setServerError(null);
+    const optionalField = (value: string) =>
+      isEdit ? value : value || undefined;
     const payload = {
       company: values.company,
-      companyWebsite: values.companyWebsite || undefined,
+      companyWebsite: optionalField(values.companyWebsite),
       jobTitle: values.jobTitle,
-      jobLink: values.jobLink || undefined,
-      postLink: isEdit ? values.postLink : values.postLink || undefined,
-      jobDescription: values.jobDescription || undefined,
+      jobLink: optionalField(values.jobLink),
+      postLink: optionalField(values.postLink),
+      jobDescription: optionalField(values.jobDescription),
       location: values.location,
       workType: values.workType,
-      salary: values.salary || undefined,
+      salary: optionalField(values.salary),
       source: values.source,
       appliedDate: values.appliedDate,
-      contactPerson: values.contactPerson || undefined,
-      notes: values.notes || undefined,
+      contactPerson: optionalField(values.contactPerson),
+      notes: optionalField(values.notes),
       resumeId: isEdit ? values.resumeId || "" : values.resumeId || undefined,
       status: values.status,
       statusNote: values.statusNote || undefined,
