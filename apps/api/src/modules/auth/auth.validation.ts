@@ -42,10 +42,17 @@ export const updateProfileSchema = z
       .email("Please enter a valid email address")
       .max(160, "Email cannot exceed 160 characters")
       .optional(),
+    autoGhostingEnabled: z.boolean().optional(),
   })
-  .refine((data) => data.name !== undefined || data.email !== undefined, {
-    message: "Provide at least a name or email to update",
-  });
+  .refine(
+    (data) =>
+      data.name !== undefined ||
+      data.email !== undefined ||
+      data.autoGhostingEnabled !== undefined,
+    {
+      message: "Provide at least one profile field to update",
+    },
+  );
 
 export const changePasswordSchema = z
   .object({

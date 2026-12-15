@@ -23,6 +23,7 @@ export interface IUser extends Document {
   passwordHash: string;
   role: UserRole;
   profileImage?: IUserProfileImage | null;
+  autoGhostingEnabled: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -104,6 +105,11 @@ const userSchema = new Schema<IUser>(
     profileImage: {
       type: userProfileImageSchema,
       default: null,
+    },
+    autoGhostingEnabled: {
+      type: Boolean,
+      default: false,
+      required: true,
     },
   },
   {

@@ -57,3 +57,5 @@ export const PROFILE_IMAGE_ALLOWED_MIME_TYPES = [
   "image/png",
   "image/webp",
 ] as const;
+
+export const AUTO_GHOSTING_INACTIVITY_MONTHS = 6;

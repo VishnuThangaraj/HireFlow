@@ -2,6 +2,10 @@ import http from "node:http";
 import app from "./app.js";
 import env from "./config/env.js";
 import { connectDatabase, disconnectDatabase } from "./config/database.js";
+import {
+  startAutoGhostingJob,
+  stopAutoGhostingJob,
+} from "./jobs/autoGhosting.job.js";
 
 const bootstrap = async () => {
   const PORT = env.PORT;
@@ -28,6 +32,7 @@ const bootstrap = async () => {
 
     httpServer.listen(PORT, () => {
       console.log(`HireFlow API Server Running on PORT: ${PORT}`);
+      startAutoGhostingJob();
     });
 
     let isShuttingDown = false;
@@ -39,6 +44,7 @@ const bootstrap = async () => {
 
       httpServer.close(async () => {
         try {
+          await stopAutoGhostingJob();
           await disconnectDatabase();
           process.exit(0);
         } catch (err) {

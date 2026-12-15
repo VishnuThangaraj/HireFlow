@@ -29,6 +29,7 @@ export interface PublicUserDto {
   email: string;
   role: UserRole;
   profileImageUrl: string | null;
+  autoGhostingEnabled: boolean;
   createdAt: string;
 }
 
@@ -88,7 +89,7 @@ function toPublicUser(
   user: Pick<
     IUser,
     "_id" | "name" | "email" | "role" | "profileImage" | "createdAt"
-  >,
+  > & { autoGhostingEnabled?: boolean },
 ): PublicUserDto {
   return {
     id: user._id.toString(),
@@ -96,6 +97,7 @@ function toPublicUser(
     email: user.email,
     role: user.role,
     profileImageUrl: user.profileImage?.url ?? null,
+    autoGhostingEnabled: Boolean(user.autoGhostingEnabled),
     createdAt: user.createdAt.toISOString(),
   };
 }
@@ -160,7 +162,13 @@ export async function getCurrentUser(userId: string): Promise<PublicUserDto> {
   return toPublicUser(
     user as Pick<
       IUser,
-      "_id" | "name" | "email" | "role" | "profileImage" | "createdAt"
+      | "_id"
+      | "name"
+      | "email"
+      | "role"
+      | "profileImage"
+      | "autoGhostingEnabled"
+      | "createdAt"
     >,
   );
 }
@@ -190,6 +198,10 @@ export async function updateUserProfile(
 
   if (input.name !== undefined) {
     user.name = input.name;
+  }
+
+  if (input.autoGhostingEnabled !== undefined) {
+    user.autoGhostingEnabled = input.autoGhostingEnabled;
   }
 
   await user.save();

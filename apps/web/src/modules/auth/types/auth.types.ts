@@ -6,6 +6,7 @@ export interface AuthUser {
   email: string;
   role: UserRole;
   profileImageUrl: string | null;
+  autoGhostingEnabled: boolean;
   createdAt: string;
 }
 
@@ -37,8 +38,9 @@ export interface RegisterPayload {
 }
 
 export interface UpdateProfilePayload {
-  name: string;
-  email: string;
+  name?: string;
+  email?: string;
+  autoGhostingEnabled?: boolean;
 }
 
 export interface ChangePasswordPayload {

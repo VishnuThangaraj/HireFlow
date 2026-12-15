@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
+  AUTO_GHOSTING_INACTIVITY_MONTHS,
   PROFILE_IMAGE_ALLOWED_EXTENSIONS,
   PROFILE_IMAGE_ALLOWED_MIME_TYPES,
   PROFILE_IMAGE_MAX_BYTES,
@@ -14,6 +15,7 @@ import {
   Camera,
   Check,
   Clock,
+  Ghost,
   KeyRound,
   Loader2,
   LogOut,
@@ -94,8 +96,6 @@ const THEME_OPTIONS: Array<{
   { value: "system", label: "System", icon: Monitor },
 ];
 
-const AUTO_GHOSTING_STORAGE_KEY = "hireflow:auto-ghosting-enabled";
-
 const AUTO_GHOSTING_OPTIONS: Array<{
   value: boolean;
   label: string;
@@ -161,6 +161,7 @@ export function ProfilePage() {
   const { user } = useAuth();
   const { theme, setTheme } = useTheme();
   const updateProfileMutation = useUpdateProfile();
+  const updateAutoGhostingMutation = useUpdateProfile();
   const updateProfileImageMutation = useUpdateProfileImage();
   const deleteProfileImageMutation = useDeleteProfileImage();
   const changePasswordMutation = useChangePassword();
@@ -176,23 +177,40 @@ export function ProfilePage() {
     null,
   );
   const [showPasswords, setShowPasswords] = useState(false);
-  const [autoGhostingEnabled, setAutoGhostingEnabled] = useState<boolean>(
-    () => {
-      try {
-        return localStorage.getItem(AUTO_GHOSTING_STORAGE_KEY) === "true";
-      } catch {
-        return false;
-      }
-    },
-  );
+  const autoGhostingEnabled = Boolean(user?.autoGhostingEnabled);
 
   const handleAutoGhostingChange = (enabled: boolean) => {
-    setAutoGhostingEnabled(enabled);
-    try {
-      localStorage.setItem(AUTO_GHOSTING_STORAGE_KEY, String(enabled));
-    } catch {
-      // Ignore storage errors in restricted environments
+    if (
+      enabled === autoGhostingEnabled ||
+      updateAutoGhostingMutation.isPending
+    ) {
+      return;
     }
+
+    updateAutoGhostingMutation.mutate(
+      { autoGhostingEnabled: enabled },
+      {
+        onSuccess: () => {
+          toast.success(
+            enabled ? "Auto Ghosting enabled" : "Auto Ghosting disabled",
+            {
+              description: enabled
+                ? `Stale applications will be marked as ghosted daily at 00:00 IST after ${AUTO_GHOSTING_INACTIVITY_MONTHS} months of inactivity.`
+                : "Applications will no longer be automatically marked as ghosted.",
+            },
+          );
+        },
+        onError: (err) => {
+          toast.error(
+            "Update failed",
+            extractApiErrorMessage(
+              err,
+              "Failed to update auto ghosting setting",
+            ),
+          );
+        },
+      },
+    );
   };
 
   const {
@@ -457,7 +475,7 @@ export function ProfilePage() {
           <section className="bg-[#ffffff] dark:bg-[#1b1d22] rounded-[14px] border-[1.5px] border-[#141413]/80 dark:border-[#e5e1d5]/30 shadow-[3px_3px_0_0_#141413] dark:shadow-[3px_3px_0_0_#070809] overflow-hidden">
             <div className="flex items-center gap-3 px-5 py-3.5 border-b-[1.5px] border-[#141413]/12 dark:border-[#e5e1d5]/12 bg-[#ece9df]/55 dark:bg-[#181a1f]">
               <div className="w-8 h-8 rounded-lg bg-[#f5b700] dark:bg-[#f5c438] text-[#141413] border-[1.5px] border-[#141413] dark:border-[#e5e1d5] flex items-center justify-center shrink-0">
-                <Sun size={16} />
+                <Ghost size={16} />
               </div>
               <div>
                 <h2 className="text-sm font-bold text-[#141413] dark:text-[#f2f0e8]">
@@ -479,9 +497,10 @@ export function ProfilePage() {
                       key={option.label}
                       type="button"
                       onClick={() => handleAutoGhostingChange(option.value)}
+                      disabled={updateAutoGhostingMutation.isPending}
                       aria-pressed={active}
                       className={cn(
-                        "flex flex-col items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border-[1.5px] text-xs font-semibold transition-all cursor-pointer",
+                        "flex flex-col items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border-[1.5px] text-xs font-semibold transition-all cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed",
                         active
                           ? "bg-[#f5b700] dark:bg-[#f5c438] text-[#141413] border-[#141413] shadow-[2px_2px_0_0_#141413] dark:shadow-[2px_2px_0_0_#070809]"
                           : "bg-[#f6f4ed]/70 dark:bg-[#181a1f] text-[#474642] dark:text-[#c6c3b8] border-[#141413]/20 dark:border-[#e5e1d5]/20 hover:border-[#141413] dark:hover:border-[#f5c438]",
@@ -497,10 +516,21 @@ export function ProfilePage() {
               <div className="pt-3 border-t border-[#141413]/12 dark:border-[#e5e1d5]/12 flex items-center justify-between gap-3 text-xs">
                 <span className="inline-flex items-center gap-1.5 text-[#5c5a54] dark:text-[#9e9b91]">
                   <Clock size={13} />
-                  <span>After 6 months of inactivity</span>
+                  <span>
+                    After {AUTO_GHOSTING_INACTIVITY_MONTHS} months · 00:00 IST
+                  </span>
                 </span>
-                <span className="font-mono-label inline-flex items-center px-2 py-0.5 rounded-md bg-[#ece9df] dark:bg-[#23262d] border border-[#141413]/15 dark:border-[#e5e1d5]/15 text-[10px] font-semibold uppercase tracking-wider text-[#141413] dark:text-[#f2f0e8]">
-                  {autoGhostingEnabled ? "Enabled" : "Disabled"}
+                <span className="font-mono-label inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#ece9df] dark:bg-[#23262d] border border-[#141413]/15 dark:border-[#e5e1d5]/15 text-[10px] font-semibold uppercase tracking-wider text-[#141413] dark:text-[#f2f0e8]">
+                  {updateAutoGhostingMutation.isPending ? (
+                    <>
+                      <Loader2 size={10} className="animate-spin" />
+                      <span>Saving</span>
+                    </>
+                  ) : autoGhostingEnabled ? (
+                    "Enabled"
+                  ) : (
+                    "Disabled"
+                  )}
                 </span>
               </div>
             </div>
