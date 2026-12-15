@@ -9,8 +9,11 @@ import {
   PROFILE_IMAGE_MAX_MB,
 } from "@hireflow/shared";
 import {
+  Ban,
   Calendar,
   Camera,
+  Check,
+  Clock,
   KeyRound,
   Loader2,
   LogOut,
@@ -91,6 +94,17 @@ const THEME_OPTIONS: Array<{
   { value: "system", label: "System", icon: Monitor },
 ];
 
+const AUTO_GHOSTING_STORAGE_KEY = "hireflow:auto-ghosting-enabled";
+
+const AUTO_GHOSTING_OPTIONS: Array<{
+  value: boolean;
+  label: string;
+  icon: typeof Check;
+}> = [
+  { value: true, label: "Enable", icon: Check },
+  { value: false, label: "Disable", icon: Ban },
+];
+
 const PROFILE_IMAGE_ACCEPT = PROFILE_IMAGE_ALLOWED_EXTENSIONS.map(
   (ext) => `.${ext}`,
 )
@@ -120,7 +134,12 @@ function validateProfileImageFile(file: File): string | null {
   const extAllowed = ext.length > 0 && allowedExts.includes(ext);
   const mimeAllowed = mime.length > 0 && allowedMimes.includes(mime);
 
-  if (!(extAllowed && (mimeAllowed || mime === "" || mime === "application/octet-stream"))) {
+  if (
+    !(
+      extAllowed &&
+      (mimeAllowed || mime === "" || mime === "application/octet-stream")
+    )
+  ) {
     return "Unsupported file format. Please choose a JPG, JPEG, PNG, or WebP image.";
   }
 
@@ -157,6 +176,24 @@ export function ProfilePage() {
     null,
   );
   const [showPasswords, setShowPasswords] = useState(false);
+  const [autoGhostingEnabled, setAutoGhostingEnabled] = useState<boolean>(
+    () => {
+      try {
+        return localStorage.getItem(AUTO_GHOSTING_STORAGE_KEY) === "true";
+      } catch {
+        return false;
+      }
+    },
+  );
+
+  const handleAutoGhostingChange = (enabled: boolean) => {
+    setAutoGhostingEnabled(enabled);
+    try {
+      localStorage.setItem(AUTO_GHOSTING_STORAGE_KEY, String(enabled));
+    } catch {
+      // Ignore storage errors in restricted environments
+    }
+  };
 
   const {
     register: registerProfile,
@@ -239,7 +276,8 @@ export function ProfilePage() {
   };
 
   const isAvatarBusy =
-    updateProfileImageMutation.isPending || deleteProfileImageMutation.isPending;
+    updateProfileImageMutation.isPending ||
+    deleteProfileImageMutation.isPending;
 
   const handleProfileImageSelected = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -413,6 +451,58 @@ export function ProfilePage() {
                 <Calendar size={12} />
                 <span>{memberSince}</span>
               </span>
+            </div>
+          </section>
+
+          <section className="bg-[#ffffff] dark:bg-[#1b1d22] rounded-[14px] border-[1.5px] border-[#141413]/80 dark:border-[#e5e1d5]/30 shadow-[3px_3px_0_0_#141413] dark:shadow-[3px_3px_0_0_#070809] overflow-hidden">
+            <div className="flex items-center gap-3 px-5 py-3.5 border-b-[1.5px] border-[#141413]/12 dark:border-[#e5e1d5]/12 bg-[#ece9df]/55 dark:bg-[#181a1f]">
+              <div className="w-8 h-8 rounded-lg bg-[#f5b700] dark:bg-[#f5c438] text-[#141413] border-[1.5px] border-[#141413] dark:border-[#e5e1d5] flex items-center justify-center shrink-0">
+                <Sun size={16} />
+              </div>
+              <div>
+                <h2 className="text-sm font-bold text-[#141413] dark:text-[#f2f0e8]">
+                  Auto Ghosting
+                </h2>
+                <p className="text-[11px] text-[#5c5a54] dark:text-[#9e9b91]">
+                  Automatically mark stale applications as ghosted
+                </p>
+              </div>
+            </div>
+            <div className="p-5 space-y-4">
+              <div className="grid grid-cols-2 gap-2">
+                {AUTO_GHOSTING_OPTIONS.map((option) => {
+                  const Icon = option.icon;
+                  const active = autoGhostingEnabled === option.value;
+
+                  return (
+                    <button
+                      key={option.label}
+                      type="button"
+                      onClick={() => handleAutoGhostingChange(option.value)}
+                      aria-pressed={active}
+                      className={cn(
+                        "flex flex-col items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border-[1.5px] text-xs font-semibold transition-all cursor-pointer",
+                        active
+                          ? "bg-[#f5b700] dark:bg-[#f5c438] text-[#141413] border-[#141413] shadow-[2px_2px_0_0_#141413] dark:shadow-[2px_2px_0_0_#070809]"
+                          : "bg-[#f6f4ed]/70 dark:bg-[#181a1f] text-[#474642] dark:text-[#c6c3b8] border-[#141413]/20 dark:border-[#e5e1d5]/20 hover:border-[#141413] dark:hover:border-[#f5c438]",
+                      )}
+                    >
+                      <Icon size={15} />
+                      <span>{option.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="pt-3 border-t border-[#141413]/12 dark:border-[#e5e1d5]/12 flex items-center justify-between gap-3 text-xs">
+                <span className="inline-flex items-center gap-1.5 text-[#5c5a54] dark:text-[#9e9b91]">
+                  <Clock size={13} />
+                  <span>After 6 months of inactivity</span>
+                </span>
+                <span className="font-mono-label inline-flex items-center px-2 py-0.5 rounded-md bg-[#ece9df] dark:bg-[#23262d] border border-[#141413]/15 dark:border-[#e5e1d5]/15 text-[10px] font-semibold uppercase tracking-wider text-[#141413] dark:text-[#f2f0e8]">
+                  {autoGhostingEnabled ? "Enabled" : "Disabled"}
+                </span>
+              </div>
             </div>
           </section>
 
