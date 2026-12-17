@@ -389,7 +389,7 @@ export function ApplicationDetailPage() {
       {/* Main Content */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left: Status History Timeline & Notes */}
-        <div className="lg:col-span-7 space-y-6">
+        <div className="lg:col-span-7 min-w-0 space-y-6">
           <section className="bg-[#ffffff] dark:bg-[#1b1d22] rounded-[14px] border-[1.5px] border-[#141413]/80 dark:border-[#e5e1d5]/30 p-6 shadow-[3px_3px_0_0_#141413] dark:shadow-[3px_3px_0_0_#070809]">
             <div className="flex items-center justify-between gap-3 mb-5">
               <div className="flex items-center gap-2.5">
@@ -468,7 +468,7 @@ export function ApplicationDetailPage() {
                       </div>
 
                       {entry.note && (
-                        <p className="text-xs sm:text-sm text-[#474642] dark:text-[#c6c3b8] leading-relaxed">
+                        <p className="text-xs sm:text-sm text-[#474642] dark:text-[#c6c3b8] whitespace-pre-wrap wrap-anywhere leading-relaxed">
                           {entry.note}
                         </p>
                       )}
@@ -484,7 +484,7 @@ export function ApplicationDetailPage() {
               Application Notes
             </h2>
             {application.notes ? (
-              <p className="text-sm text-[#474642] dark:text-[#c6c3b8] whitespace-pre-wrap leading-relaxed">
+              <p className="text-sm text-[#474642] dark:text-[#c6c3b8] whitespace-pre-wrap wrap-anywhere leading-relaxed">
                 {application.notes}
               </p>
             ) : (
@@ -500,7 +500,7 @@ export function ApplicationDetailPage() {
               Job Description (JD)
             </h2>
             {application.jobDescription ? (
-              <div className="max-h-96 overflow-y-auto hf-scrollbar pr-2 text-sm text-[#474642] dark:text-[#c6c3b8] whitespace-pre-wrap leading-relaxed">
+              <div className="max-h-96 overflow-y-auto hf-scrollbar pr-2 text-sm text-[#474642] dark:text-[#c6c3b8] whitespace-pre-wrap wrap-anywhere leading-relaxed">
                 {application.jobDescription}
               </div>
             ) : (
@@ -515,7 +515,7 @@ export function ApplicationDetailPage() {
         {/* Right: Update Status Form */}
         <aside
           ref={moveFormRef}
-          className="lg:col-span-5 bg-[#ffffff] dark:bg-[#1b1d22] rounded-[14px] border-[1.5px] border-[#141413]/80 dark:border-[#e5e1d5]/30 p-6 shadow-[3px_3px_0_0_#141413] dark:shadow-[3px_3px_0_0_#070809]"
+          className="lg:col-span-5 min-w-0 bg-[#ffffff] dark:bg-[#1b1d22] rounded-[14px] border-[1.5px] border-[#141413]/80 dark:border-[#e5e1d5]/30 p-6 shadow-[3px_3px_0_0_#141413] dark:shadow-[3px_3px_0_0_#070809]"
         >
           <h2 className="text-base font-bold text-[#141413] dark:text-[#f2f0e8]">
             Move to Next Stage
