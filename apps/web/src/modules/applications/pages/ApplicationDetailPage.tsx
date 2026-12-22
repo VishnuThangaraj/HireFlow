@@ -14,6 +14,7 @@ import {
   Link2,
   MapPin,
   Pencil,
+  ScrollText,
   Trash2,
   User,
   Wallet,
@@ -213,82 +214,37 @@ export function ApplicationDetailPage() {
 
       {/* Hero Summary Card */}
       <section className="hf-card-strong p-6 sm:p-7">
-        <div className="flex flex-col md:flex-row md:items-start justify-between gap-5">
-          <div className="flex items-start gap-4 min-w-0">
-            <CompanyAvatar
-              company={application.company}
-              companyWebsite={application.companyWebsite}
-              size="lg"
-            />
-            <div className="min-w-0 space-y-2">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-2xl sm:text-3xl font-bold text-[#141413] dark:text-[#f2f0e8] tracking-[-0.025em]">
-                  {application.jobTitle}
-                </h1>
-                <StatusBadge status={application.status} size="md" />
-              </div>
+        <div className="flex items-start gap-4 min-w-0">
+          <CompanyAvatar
+            company={application.company}
+            companyWebsite={application.companyWebsite}
+            size="lg"
+          />
+          <div className="min-w-0 space-y-2">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-2xl sm:text-3xl font-bold text-[#141413] dark:text-[#f2f0e8] tracking-[-0.025em]">
+                {application.jobTitle}
+              </h1>
+              <StatusBadge status={application.status} size="md" />
+            </div>
 
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-[#474642] dark:text-[#c6c3b8]">
-                <span className="inline-flex items-center gap-1.5 font-semibold text-[#141413] dark:text-[#f2f0e8]">
-                  <Building2 size={15} />
-                  {application.company}
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <MapPin size={15} />
-                  {application.location}
-                </span>
-                <Chip variant="neutral" size="xs">
-                  {WORK_TYPE_LABELS[application.workType]}
-                </Chip>
-              </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-[#474642] dark:text-[#c6c3b8]">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[#141413] dark:text-[#f2f0e8]">
+                <Building2 size={15} />
+                {application.company}
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin size={15} />
+                {application.location}
+              </span>
+              <Chip variant="neutral" size="xs">
+                {WORK_TYPE_LABELS[application.workType]}
+              </Chip>
             </div>
           </div>
-
-          {(application.companyWebsite ||
-            application.jobLink ||
-            application.postLink) && (
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              {application.companyWebsite && (
-                <Button variant="secondary" size="sm" asChild>
-                  <a
-                    href={application.companyWebsite}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <Globe size={14} />
-                    <span>Company site</span>
-                  </a>
-                </Button>
-              )}
-              {application.jobLink && (
-                <Button variant="secondary-blue" size="sm" asChild>
-                  <a
-                    href={application.jobLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <ExternalLink size={14} />
-                    <span>View job posting</span>
-                  </a>
-                </Button>
-              )}
-              {application.postLink && (
-                <Button variant="secondary" size="sm" asChild>
-                  <a
-                    href={application.postLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <Link2 size={14} />
-                    <span>Post link</span>
-                  </a>
-                </Button>
-              )}
-            </div>
-          )}
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mt-6 pt-5 border-t border-[#141413]/15 dark:border-[#e5e1d5]/15">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6 pt-5 border-t border-[#141413]/15 dark:border-[#e5e1d5]/15">
           <div className="space-y-1">
             <span className="font-mono-label text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5c5a54] dark:text-[#9e9b91] flex items-center gap-1">
               <Calendar size={12} />
@@ -328,55 +284,131 @@ export function ApplicationDetailPage() {
               {application.contactPerson || "Not specified"}
             </p>
           </div>
+        </div>
 
-          <div className="space-y-1 col-span-2 sm:col-span-1">
-            <span className="font-mono-label text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5c5a54] dark:text-[#9e9b91] flex items-center gap-1">
-              <FileText size={12} />
-              Resume Used
-            </span>
-            {application.resume ? (
-              <div className="flex items-center gap-1.5 min-w-0">
-                <button
-                  type="button"
-                  onClick={() =>
-                    resumesApi.openPreview(application.resume!).catch((err) =>
-                      toast.error(
-                        "Could not open resume",
-                        extractApiErrorMessage(err),
-                      ),
-                    )
-                  }
-                  className="text-sm font-semibold text-[#141413] dark:text-[#f5c438] hover:underline truncate cursor-pointer text-left"
-                  title={`Open ${application.resume.name}`}
+        <div className="mt-5 pt-5 border-t border-[#141413]/15 dark:border-[#e5e1d5]/15 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:gap-8 min-w-0 flex-1">
+            <div className="space-y-1 min-w-0">
+              <span className="font-mono-label text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5c5a54] dark:text-[#9e9b91] flex items-center gap-1">
+                <FileText size={12} />
+                Resume Used
+              </span>
+              {application.resume ? (
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      resumesApi.openPreview(application.resume!).catch((err) =>
+                        toast.error(
+                          "Could not open resume",
+                          extractApiErrorMessage(err),
+                        ),
+                      )
+                    }
+                    className="text-sm font-semibold text-[#141413] dark:text-[#f5c438] hover:underline truncate cursor-pointer text-left"
+                    title={`Open ${application.resume.name}`}
+                  >
+                    {application.resume.name}
+                    {application.resume.format
+                      ? `.${application.resume.format}`
+                      : ""}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      resumesApi.download(application.resume!).catch((err) =>
+                        toast.error(
+                          "Could not download resume",
+                          extractApiErrorMessage(err),
+                        ),
+                      )
+                    }
+                    aria-label="Download attached resume"
+                    title="Download attached resume"
+                    className="p-1 rounded-md text-[#5c5a54] hover:text-[#141413] dark:text-[#9e9b91] dark:hover:text-[#f5c438] hover:bg-[#ece9df] dark:hover:bg-[#23262d] transition-colors cursor-pointer shrink-0"
+                  >
+                    <Download size={13} />
+                  </button>
+                </div>
+              ) : (
+                <p className="text-sm font-semibold text-[#141413] dark:text-[#f2f0e8]">
+                  Not specified
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-1 min-w-0">
+              <span className="font-mono-label text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5c5a54] dark:text-[#9e9b91] flex items-center gap-1">
+                <ScrollText size={12} />
+                Cover Letter
+              </span>
+              {application.coverLetterLink ? (
+                <a
+                  href={application.coverLetterLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#141413] dark:text-[#f5c438] hover:underline max-w-full"
+                  title={application.coverLetterLink}
                 >
-                  {application.resume.name}
-                  {application.resume.format
-                    ? `.${application.resume.format}`
-                    : ""}
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    resumesApi.download(application.resume!).catch((err) =>
-                      toast.error(
-                        "Could not download resume",
-                        extractApiErrorMessage(err),
-                      ),
-                    )
-                  }
-                  aria-label="Download attached resume"
-                  title="Download attached resume"
-                  className="p-1 rounded-md text-[#5c5a54] hover:text-[#141413] dark:text-[#9e9b91] dark:hover:text-[#f5c438] hover:bg-[#ece9df] dark:hover:bg-[#23262d] transition-colors cursor-pointer shrink-0"
-                >
-                  <Download size={13} />
-                </button>
-              </div>
-            ) : (
-              <p className="text-sm font-semibold text-[#141413] dark:text-[#f2f0e8]">
-                Not specified
-              </p>
-            )}
+                  <span className="truncate">Open cover letter</span>
+                  <ExternalLink size={13} className="shrink-0" />
+                </a>
+              ) : (
+                <p className="text-sm font-semibold text-[#141413] dark:text-[#f2f0e8]">
+                  Not specified
+                </p>
+              )}
+            </div>
           </div>
+
+          {(application.companyWebsite ||
+            application.jobLink ||
+            application.postLink) && (
+            <div className="space-y-1.5 shrink-0">
+              <span className="font-mono-label text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5c5a54] dark:text-[#9e9b91] flex items-center gap-1">
+                <Link2 size={12} />
+                Links
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                {application.jobLink && (
+                  <Button variant="secondary-blue" size="sm" asChild>
+                    <a
+                      href={application.jobLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <ExternalLink size={14} />
+                      <span>View job posting</span>
+                    </a>
+                  </Button>
+                )}
+                {application.companyWebsite && (
+                  <Button variant="secondary" size="sm" asChild>
+                    <a
+                      href={application.companyWebsite}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <Globe size={14} />
+                      <span>Company site</span>
+                    </a>
+                  </Button>
+                )}
+                {application.postLink && (
+                  <Button variant="secondary" size="sm" asChild>
+                    <a
+                      href={application.postLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <Link2 size={14} />
+                      <span>Post link</span>
+                    </a>
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       </section>
 

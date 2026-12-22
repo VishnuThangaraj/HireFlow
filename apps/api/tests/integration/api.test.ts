@@ -154,6 +154,7 @@ describe("HireFlow API Integration & Multi-User Isolation", () => {
         jobTitle: "Engineer",
         jobLink: "not-a-url",
         postLink: "also-not-a-url",
+        coverLetterLink: "invalid-cover-letter-url",
         location: "Remote",
         workType: "remote",
         source: "LinkedIn",
@@ -171,6 +172,7 @@ describe("HireFlow API Integration & Multi-User Isolation", () => {
         jobTitle: "Senior Frontend Engineer",
         jobLink: "https://acme.example.com/jobs/1",
         postLink: "https://linkedin.com/posts/acme-hiring-1",
+        coverLetterLink: "https://docs.google.com/document/d/acme-cover",
         jobDescription: "Build scalable React and TypeScript interfaces.",
         location: "Bengaluru, IN",
         workType: "hybrid",
@@ -191,6 +193,10 @@ describe("HireFlow API Integration & Multi-User Isolation", () => {
     assert.equal(
       create1.data.data.application.postLink,
       "https://linkedin.com/posts/acme-hiring-1",
+    );
+    assert.equal(
+      create1.data.data.application.coverLetterLink,
+      "https://docs.google.com/document/d/acme-cover",
     );
     assert.equal(
       create1.data.data.application.jobDescription,
@@ -252,12 +258,17 @@ describe("HireFlow API Integration & Multi-User Isolation", () => {
         status: "round_1",
         statusNote: "Passed screen, tech round booked",
         postLink: "https://linkedin.com/posts/acme-hiring-updated",
+        coverLetterLink: "https://docs.google.com/document/d/acme-cover-v2",
       },
     });
     assert.equal(move2.status, 200);
     assert.equal(
       move2.data.data.application.postLink,
       "https://linkedin.com/posts/acme-hiring-updated",
+    );
+    assert.equal(
+      move2.data.data.application.coverLetterLink,
+      "https://docs.google.com/document/d/acme-cover-v2",
     );
     assert.equal(move2.data.data.application.status, "round_1");
     assert.equal(move2.data.data.application.statusHistory.length, 3);

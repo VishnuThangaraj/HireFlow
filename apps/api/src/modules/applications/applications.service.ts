@@ -45,6 +45,7 @@ export interface ApplicationDto {
   jobTitle: string;
   jobLink: string;
   postLink: string;
+  coverLetterLink: string;
   jobDescription: string;
   location: string;
   workType: WorkType;
@@ -140,6 +141,7 @@ export function serializeApplication(doc: IApplication): ApplicationDto {
     jobTitle: doc.jobTitle,
     jobLink: doc.jobLink ?? "",
     postLink: doc.postLink ?? "",
+    coverLetterLink: doc.coverLetterLink ?? "",
     jobDescription: doc.jobDescription ?? "",
     location: doc.location,
     workType: doc.workType,
@@ -267,6 +269,7 @@ export async function createApplication(
     jobTitle: input.jobTitle,
     jobLink: input.jobLink || undefined,
     postLink: input.postLink || undefined,
+    coverLetterLink: input.coverLetterLink || undefined,
     jobDescription: input.jobDescription || undefined,
     location: input.location,
     workType: input.workType,
@@ -328,6 +331,9 @@ export async function updateApplication(
   if (input.jobTitle !== undefined) doc.jobTitle = input.jobTitle;
   if (input.jobLink !== undefined) doc.jobLink = input.jobLink || undefined;
   if (input.postLink !== undefined) doc.postLink = input.postLink || undefined;
+  if (input.coverLetterLink !== undefined) {
+    doc.coverLetterLink = input.coverLetterLink || undefined;
+  }
   if (input.jobDescription !== undefined) {
     doc.jobDescription = input.jobDescription || undefined;
   }

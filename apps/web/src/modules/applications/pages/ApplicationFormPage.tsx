@@ -67,6 +67,7 @@ const applicationFormSchema = z.object({
     .max(140, "Job title must be at most 140 characters"),
   jobLink: optionalHttpUrl("Job link"),
   postLink: optionalHttpUrl("Post link"),
+  coverLetterLink: optionalHttpUrl("Cover letter link"),
   jobDescription: z
     .string()
     .trim()
@@ -167,6 +168,7 @@ export function ApplicationFormPage() {
       jobTitle: "",
       jobLink: "",
       postLink: "",
+      coverLetterLink: "",
       jobDescription: "",
       location: "",
       workType: "onsite",
@@ -190,6 +192,7 @@ export function ApplicationFormPage() {
         jobTitle: application.jobTitle,
         jobLink: application.jobLink ?? "",
         postLink: application.postLink ?? "",
+        coverLetterLink: application.coverLetterLink ?? "",
         jobDescription: application.jobDescription ?? "",
         location: application.location,
         workType: application.workType,
@@ -209,6 +212,7 @@ export function ApplicationFormPage() {
         jobTitle: "",
         jobLink: "",
         postLink: "",
+        coverLetterLink: "",
         jobDescription: "",
         location: "",
         workType: "onsite",
@@ -239,6 +243,7 @@ export function ApplicationFormPage() {
       jobTitle: values.jobTitle,
       jobLink: optionalField(values.jobLink),
       postLink: optionalField(values.postLink),
+      coverLetterLink: optionalField(values.coverLetterLink),
       jobDescription: optionalField(values.jobDescription),
       location: values.location,
       workType: values.workType,
@@ -549,37 +554,51 @@ export function ApplicationFormPage() {
                   />
                 )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <TextBox
-                    label="Company website (optional)"
-                    type="url"
-                    placeholder="https://company.com"
-                    error={Boolean(errors.companyWebsite)}
-                    helperText={errors.companyWebsite?.message}
-                    disabled={isPending}
-                    {...register("companyWebsite")}
-                  />
+                <div className="pt-2 border-t border-[#141413]/10 dark:border-[#e5e1d5]/10 space-y-3">
+                  <p className="font-mono-label text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5c5a54] dark:text-[#9e9b91]">
+                    Reference Links
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <TextBox
+                      label="Company website (optional)"
+                      type="url"
+                      placeholder="https://company.com"
+                      error={Boolean(errors.companyWebsite)}
+                      helperText={errors.companyWebsite?.message}
+                      disabled={isPending}
+                      {...register("companyWebsite")}
+                    />
 
-                  <TextBox
-                    label="Job link (optional)"
-                    type="url"
-                    placeholder="https://company.com/careers/role"
-                    error={Boolean(errors.jobLink)}
-                    helperText={errors.jobLink?.message}
-                    disabled={isPending}
-                    {...register("jobLink")}
-                  />
+                    <TextBox
+                      label="Job link (optional)"
+                      type="url"
+                      placeholder="https://company.com/careers/role"
+                      error={Boolean(errors.jobLink)}
+                      helperText={errors.jobLink?.message}
+                      disabled={isPending}
+                      {...register("jobLink")}
+                    />
 
-                  <TextBox
-                    label="Post link (optional)"
-                    type="url"
-                    placeholder="https://linkedin.com/posts/..."
-                    containerClassName="sm:col-span-2"
-                    error={Boolean(errors.postLink)}
-                    helperText={errors.postLink?.message}
-                    disabled={isPending}
-                    {...register("postLink")}
-                  />
+                    <TextBox
+                      label="Post link (optional)"
+                      type="url"
+                      placeholder="https://linkedin.com/posts/..."
+                      error={Boolean(errors.postLink)}
+                      helperText={errors.postLink?.message}
+                      disabled={isPending}
+                      {...register("postLink")}
+                    />
+
+                    <TextBox
+                      label="Cover letter link (optional)"
+                      type="url"
+                      placeholder="https://docs.google.com/document/..."
+                      error={Boolean(errors.coverLetterLink)}
+                      helperText={errors.coverLetterLink?.message}
+                      disabled={isPending}
+                      {...register("coverLetterLink")}
+                    />
+                  </div>
                 </div>
               </div>
             </section>

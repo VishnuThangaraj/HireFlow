@@ -25,6 +25,8 @@ const createOptionalUrlSchema = (label: string) =>
 
 const optionalJobLinkSchema = createOptionalUrlSchema("Job link");
 const optionalPostLinkSchema = createOptionalUrlSchema("Post link");
+const optionalCoverLetterLinkSchema =
+  createOptionalUrlSchema("Cover letter link");
 const optionalCompanyWebsiteSchema = createOptionalUrlSchema("Company website");
 
 const dateInputSchema = z
@@ -61,6 +63,7 @@ export const createApplicationSchema = z.object({
     .max(140, "Job title cannot exceed 140 characters"),
   jobLink: optionalJobLinkSchema.optional().default(""),
   postLink: optionalPostLinkSchema.optional().default(""),
+  coverLetterLink: optionalCoverLetterLinkSchema.optional().default(""),
   jobDescription: z
     .string()
     .trim()
@@ -126,6 +129,7 @@ export const updateApplicationSchema = z
       .optional(),
     jobLink: optionalJobLinkSchema.optional(),
     postLink: optionalPostLinkSchema.optional(),
+    coverLetterLink: optionalCoverLetterLinkSchema.optional(),
     jobDescription: z
       .string()
       .trim()
