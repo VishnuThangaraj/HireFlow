@@ -1,11 +1,13 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
   Building2,
   Calendar,
+  Check,
   Clock,
+  Copy,
   Download,
   ExternalLink,
   FileText,
@@ -68,7 +70,30 @@ export function ApplicationDetailPage() {
   const [statusError, setStatusError] = useState<string | null>(null);
   const [sortTimelineNewestFirst, setSortTimelineNewestFirst] = useState(true);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [isJdCopied, setIsJdCopied] = useState(false);
   const moveFormRef = useRef<HTMLElement>(null);
+  const copyJdTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyJdTimerRef.current) window.clearTimeout(copyJdTimerRef.current);
+    };
+  }, []);
+
+  const handleCopyJd = async () => {
+    if (!application?.jobDescription) return;
+    try {
+      await navigator.clipboard.writeText(application.jobDescription);
+      setIsJdCopied(true);
+      if (copyJdTimerRef.current) window.clearTimeout(copyJdTimerRef.current);
+      copyJdTimerRef.current = window.setTimeout(
+        () => setIsJdCopied(false),
+        1500,
+      );
+    } catch {
+      toast.error("Could not copy job description");
+    }
+  };
 
   const handleSelectUpcomingStage = (status: ApplicationStatus) => {
     setSelectedStatus(status);
@@ -528,9 +553,33 @@ export function ApplicationDetailPage() {
           </section>
 
           <section className="bg-[#ffffff] dark:bg-[#1b1d22] rounded-[14px] border-[1.5px] border-[#141413]/80 dark:border-[#e5e1d5]/30 p-6 shadow-[3px_3px_0_0_#141413] dark:shadow-[3px_3px_0_0_#070809]">
-            <h2 className="text-base font-bold text-[#141413] dark:text-[#f2f0e8] mb-3">
-              Job Description (JD)
-            </h2>
+            <div className="flex items-center justify-between gap-3 mb-3">
+              <h2 className="text-base font-bold text-[#141413] dark:text-[#f2f0e8]">
+                Job Description (JD)
+              </h2>
+              {application.jobDescription && (
+                <button
+                  type="button"
+                  onClick={handleCopyJd}
+                  title={isJdCopied ? "Copied" : "Copy job description"}
+                  aria-label={
+                    isJdCopied
+                      ? "Job description copied"
+                      : "Copy job description"
+                  }
+                  className="p-1.5 rounded-md text-[#5c5a54] hover:text-[#141413] dark:text-[#9e9b91] dark:hover:text-[#f5c438] hover:bg-[#ece9df] dark:hover:bg-[#23262d] transition-colors cursor-pointer shrink-0"
+                >
+                  {isJdCopied ? (
+                    <Check
+                      size={14}
+                      className="text-emerald-700 dark:text-emerald-400"
+                    />
+                  ) : (
+                    <Copy size={14} />
+                  )}
+                </button>
+              )}
+            </div>
             {application.jobDescription ? (
               <div className="max-h-96 overflow-y-auto hf-scrollbar pr-2 text-sm text-[#474642] dark:text-[#c6c3b8] whitespace-pre-wrap wrap-anywhere leading-relaxed">
                 {application.jobDescription}
