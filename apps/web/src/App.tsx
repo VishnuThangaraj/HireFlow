@@ -23,6 +23,9 @@ const ApplicationDetailPage = lazy(
   () => import("@/modules/applications/pages/ApplicationDetailPage"),
 );
 const BoardPage = lazy(() => import("@/modules/applications/pages/BoardPage"));
+const InterviewsPage = lazy(
+  () => import("@/modules/interviews/pages/InterviewsPage"),
+);
 const ResumesPage = lazy(() => import("@/modules/resumes/pages/ResumesPage"));
 const ProfilePage = lazy(() => import("@/modules/auth/pages/ProfilePage"));
 
@@ -59,6 +62,11 @@ export function App() {
               element={<ApplicationDetailPage />}
             />
             <Route path="/board" element={<BoardPage />} />
+            <Route path="/interviews" element={<InterviewsPage />} />
+            <Route
+              path="/assessments"
+              element={<Navigate to="/interviews?type=assessment" replace />}
+            />
             <Route path="/resumes" element={<ResumesPage />} />
             <Route path="/profile" element={<ProfilePage />} />
           </Route>

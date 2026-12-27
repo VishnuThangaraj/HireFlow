@@ -1,8 +1,11 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Briefcase, Calendar, Columns3, Plus } from "lucide-react";
 import { Button, EmptyState, ErrorState } from "@/components/ui";
 import { extractApiErrorMessage } from "@/common/service/api";
 import { useAuth } from "@/modules/auth/hooks/use-auth.hooks";
+import { UpcomingInterviewsCard } from "@/modules/interviews/components/UpcomingInterviewsCard";
+import { InterviewModal } from "@/modules/interviews/components/InterviewModal";
 import { useDashboardOverview } from "../hooks/use-dashboard.hooks";
 import { SummaryStrip } from "../components/SummaryStrip";
 import { StatusBreakdownChart } from "../components/StatusBreakdownChart";
@@ -18,6 +21,7 @@ function getGreeting(): string {
 
 export function DashboardPage() {
   const { user } = useAuth();
+  const [isInterviewModalOpen, setIsInterviewModalOpen] = useState(false);
   const {
     data: overview,
     isLoading,
@@ -130,6 +134,15 @@ export function DashboardPage() {
               </div>
 
               <div className="col-span-12">
+                <UpcomingInterviewsCard
+                  interviews={overview?.upcomingInterviews ?? []}
+                  totalCount={overview?.upcomingInterviewsCount ?? 0}
+                  isLoading={isLoading}
+                  onScheduleClick={() => setIsInterviewModalOpen(true)}
+                />
+              </div>
+
+              <div className="col-span-12">
                 <RecentActivityCard
                   activities={overview?.recentActivity ?? []}
                   isLoading={isLoading}
@@ -139,6 +152,11 @@ export function DashboardPage() {
           )}
         </>
       )}
+
+      <InterviewModal
+        isOpen={isInterviewModalOpen}
+        onClose={() => setIsInterviewModalOpen(false)}
+      />
     </div>
   );
 }

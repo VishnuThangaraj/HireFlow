@@ -1,11 +1,18 @@
 import { NavLink, useLocation } from "react-router-dom";
-import { LayoutDashboard, Briefcase, Columns3, FileText } from "lucide-react";
+import {
+  LayoutDashboard,
+  Briefcase,
+  Columns3,
+  CalendarClock,
+  FileText,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
   { id: "dashboard", label: "Overview", to: "/dashboard", icon: LayoutDashboard },
-  { id: "applications", label: "Applications", to: "/applications", icon: Briefcase },
+  { id: "applications", label: "Apps", to: "/applications", icon: Briefcase },
   { id: "board", label: "Board", to: "/board", icon: Columns3 },
+  { id: "interviews", label: "Schedule", to: "/interviews", icon: CalendarClock },
   { id: "resumes", label: "Resumes", to: "/resumes", icon: FileText },
 ];
 
@@ -28,11 +35,11 @@ export function Sidebar() {
           <NavLink
             key={item.id}
             to={item.to}
-            className="flex flex-col items-center justify-center gap-0.5 py-1 px-3 rounded-lg"
+            className="flex flex-col items-center justify-center gap-0.5 py-1 px-1.5 rounded-lg"
           >
             <div
               className={cn(
-                "px-3.5 py-1 rounded-lg border transition-colors",
+                "px-2.5 py-1 rounded-lg border transition-colors",
                 active
                   ? "bg-[#f5b700] dark:bg-[#f5c438] text-[#141413] border-[#141413] dark:border-[#e5e1d5]"
                   : "border-transparent text-[#5c5a54] dark:text-[#9e9b91]",

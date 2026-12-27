@@ -1,10 +1,18 @@
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
-import type { ApplicationStatus, WorkType } from "@hireflow/shared";
+import type {
+  ApplicationStatus,
+  InterviewMode,
+  InterviewRoundType,
+  InterviewStatus,
+  ScheduleEventType,
+  WorkType,
+} from "@hireflow/shared";
 import { connectDatabase, disconnectDatabase } from "../config/database.js";
 import "../config/env.js";
 import { ApplicationModel } from "../modules/applications/application.model.js";
 import { UserModel } from "../modules/auth/user.model.js";
+import { InterviewModel } from "../modules/interviews/interview.model.js";
 import { ResumeModel } from "../modules/resumes/resume.model.js";
 
 const SALT_ROUNDS = 12;
@@ -719,12 +727,504 @@ async function upsertSeedResumes(userId: mongoose.Types.ObjectId) {
   return resumeMap;
 }
 
+interface SeedInterviewInput {
+  company: string;
+  eventType: ScheduleEventType;
+  title: string;
+  roundType: InterviewRoundType;
+  daysFromNow: number;
+  hoursFromNow?: number;
+  hourUtc?: number;
+  minuteUtc?: number;
+  durationMinutes: number;
+  mode: InterviewMode;
+  meetingLink?: string;
+  location?: string;
+  interviewer?: string;
+  platform?: string;
+  assessmentLink?: string;
+  notes?: string;
+  status: InterviewStatus;
+}
+
+function relativeInterviewDate(item: SeedInterviewInput): Date {
+  if (item.hoursFromNow !== undefined) {
+    const date = new Date(Date.now() + item.hoursFromNow * 60 * 60 * 1000);
+    date.setUTCSeconds(0, 0);
+    const roundedMins = Math.round(date.getUTCMinutes() / 15) * 15;
+    date.setUTCMinutes(roundedMins);
+    return date;
+  }
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() + item.daysFromNow);
+  date.setUTCHours(item.hourUtc ?? 10, item.minuteUtc ?? 0, 0, 0);
+  return date;
+}
+
+const SEED_INTERVIEWS: readonly SeedInterviewInput[] = [
+  // Today (upcoming)
+  {
+    company: "Stripe",
+    eventType: "interview",
+    title: "System Design — Distributed Ledger API",
+    roundType: "system_design",
+    daysFromNow: 0,
+    hoursFromNow: 3,
+    durationMinutes: 60,
+    mode: "video",
+    meetingLink: "https://meet.google.com/abc-defg-hij",
+    interviewer: "Priya Nair (Staff Engineer)",
+    notes:
+      "Focus on idempotency keys, partitioning, and webhook retry guarantees.",
+    status: "scheduled",
+  },
+  {
+    company: "Postman",
+    eventType: "assessment",
+    title: "API Runtime Debugging Challenge",
+    roundType: "coding_test",
+    daysFromNow: 0,
+    hoursFromNow: 5,
+    durationMinutes: 60,
+    mode: "video",
+    platform: "CodeSignal",
+    assessmentLink: "https://codesignal.com",
+    notes: "Timed 60-minute debugging and HTTP streaming assessment.",
+    status: "in_progress",
+  },
+
+  // Tomorrow
+  {
+    company: "Vercel",
+    eventType: "interview",
+    title: "Final Culture & Leadership Chat",
+    roundType: "hr_final",
+    daysFromNow: 1,
+    hourUtc: 14,
+    minuteUtc: 30,
+    durationMinutes: 45,
+    mode: "video",
+    meetingLink: "https://zoom.us/j/1234567890",
+    interviewer: "Marcus Lee (VP of Engineering)",
+    notes:
+      "Prepare questions on developer experience roadmap and team autonomy.",
+    status: "scheduled",
+  },
+  {
+    company: "Razorpay",
+    eventType: "interview",
+    title: "Offer Discussion & Team Matching",
+    roundType: "behavioral",
+    daysFromNow: 1,
+    hourUtc: 11,
+    minuteUtc: 0,
+    durationMinutes: 45,
+    mode: "video",
+    meetingLink: "https://meet.google.com/rzp-team-match",
+    interviewer: "Ananya Krishnan & Siddharth Jain",
+    notes:
+      "Discuss Checkout vs Subscriptions pod ownership and compensation breakdown.",
+    status: "scheduled",
+  },
+
+  // This week (2–6 days out)
+  {
+    company: "Cloudflare",
+    eventType: "assessment",
+    title: "Workers Runtime Coding Challenge",
+    roundType: "coding_test",
+    daysFromNow: 2,
+    hourUtc: 23,
+    minuteUtc: 59,
+    durationMinutes: 90,
+    mode: "video",
+    platform: "HackerRank",
+    assessmentLink: "https://www.hackerrank.com/challenges",
+    notes: "2 algorithmic problems + 1 async streaming edge-case problem.",
+    status: "scheduled",
+  },
+  {
+    company: "Postman",
+    eventType: "interview",
+    title: "Technical Deep Dive — API Runtime",
+    roundType: "technical",
+    daysFromNow: 3,
+    hourUtc: 10,
+    minuteUtc: 0,
+    durationMinutes: 60,
+    mode: "video",
+    meetingLink: "https://meet.google.com/xyz-uvwx-rst",
+    interviewer: "Karthik Rao (Senior SDE)",
+    notes:
+      "Expect live TypeScript problem solving and async concurrency questions.",
+    status: "rescheduled",
+  },
+  {
+    company: "Atlassian",
+    eventType: "assessment",
+    title: "Systems Thinking & Problem Solving Quiz",
+    roundType: "aptitude",
+    daysFromNow: 3,
+    hourUtc: 17,
+    minuteUtc: 30,
+    durationMinutes: 45,
+    mode: "video",
+    platform: "TestGorilla",
+    assessmentLink: "https://www.testgorilla.com",
+    notes: "Covers SQL basics, complexity analysis, and logical reasoning.",
+    status: "scheduled",
+  },
+  {
+    company: "Stripe",
+    eventType: "interview",
+    title: "Engineering Manager — Collaboration Round",
+    roundType: "behavioral",
+    daysFromNow: 4,
+    hourUtc: 15,
+    minuteUtc: 0,
+    durationMinutes: 45,
+    mode: "video",
+    meetingLink: "https://meet.google.com/str-em-round",
+    interviewer: "David Chen (Engineering Manager)",
+    notes:
+      "Prepare STAR stories on incident response, mentorship, and ambiguity.",
+    status: "scheduled",
+  },
+  {
+    company: "Zerodha",
+    eventType: "assessment",
+    title: "Order Book Take-Home Assignment",
+    roundType: "take_home",
+    daysFromNow: 5,
+    hourUtc: 18,
+    minuteUtc: 30,
+    durationMinutes: 180,
+    mode: "video",
+    platform: "GitHub",
+    assessmentLink: "https://github.com/zerodha",
+    notes:
+      "Build a lightweight matching engine with unit tests and README benchmarks.",
+    status: "in_progress",
+  },
+  {
+    company: "Linear",
+    eventType: "interview",
+    title: "Product Engineering Pairing",
+    roundType: "technical",
+    daysFromNow: 6,
+    hourUtc: 16,
+    minuteUtc: 0,
+    durationMinutes: 90,
+    mode: "video",
+    meetingLink: "https://meet.google.com/lin-ear-pair",
+    interviewer: "Elena Gomez (Product Engineer)",
+    notes:
+      "Local-first sync architecture and keyboard accessibility discussion.",
+    status: "scheduled",
+  },
+
+  // Later upcoming (8–18 days out)
+  {
+    company: "Razorpay",
+    eventType: "interview",
+    title: "Executive Final Meet & Office Visit",
+    roundType: "hr_final",
+    daysFromNow: 8,
+    hourUtc: 6,
+    minuteUtc: 30,
+    durationMinutes: 60,
+    mode: "onsite",
+    location: "SJR Cyber, Hosur Road, Bengaluru (Floor 4)",
+    interviewer: "Harshil Team Leadership",
+    notes: "Bring photo ID for lobby check-in; tour Payments Platform floor.",
+    status: "scheduled",
+  },
+  {
+    company: "Cloudflare",
+    eventType: "interview",
+    title: "Edge Architecture & Networking Round",
+    roundType: "system_design",
+    daysFromNow: 9,
+    hourUtc: 14,
+    minuteUtc: 0,
+    durationMinutes: 60,
+    mode: "video",
+    meetingLink: "https://meet.google.com/cf-edge-arch",
+    interviewer: "Maya Patel (Principal Engineer)",
+    notes: "Review DNS routing, Anycast trade-offs, and V8 isolate cold starts.",
+    status: "scheduled",
+  },
+  {
+    company: "Linear",
+    eventType: "assessment",
+    title: "UI Craft & Portfolio Walkthrough Deck",
+    roundType: "portfolio_review",
+    daysFromNow: 10,
+    hourUtc: 18,
+    minuteUtc: 0,
+    durationMinutes: 120,
+    mode: "video",
+    platform: "Notion",
+    assessmentLink: "https://www.notion.so",
+    notes: "Share 2 shipped projects highlighting latency, polish, and UX wins.",
+    status: "scheduled",
+  },
+  {
+    company: "Atlassian",
+    eventType: "interview",
+    title: "Backend Services Live Coding",
+    roundType: "technical",
+    daysFromNow: 12,
+    hourUtc: 7,
+    minuteUtc: 0,
+    durationMinutes: 60,
+    mode: "onsite",
+    location: "Bagmane Tech Park, CV Raman Nagar, Bengaluru",
+    interviewer: "Vikram Deshmukh (Senior Engineer)",
+    notes: "Focus on clean API contracts, caching, and pagination design.",
+    status: "scheduled",
+  },
+  {
+    company: "Vercel",
+    eventType: "assessment",
+    title: "Build Pipeline Optimization Case Study",
+    roundType: "case_study",
+    daysFromNow: 14,
+    hourUtc: 20,
+    minuteUtc: 0,
+    durationMinutes: 180,
+    mode: "video",
+    platform: "Notion",
+    assessmentLink: "https://www.notion.so",
+    notes: "Extended deadline — write a 2-page RFC proposing remote cache improvements.",
+    status: "rescheduled",
+  },
+  {
+    company: "Zerodha",
+    eventType: "interview",
+    title: "Take-Home Assignment Review",
+    roundType: "assignment",
+    daysFromNow: 16,
+    hourUtc: 6,
+    minuteUtc: 0,
+    durationMinutes: 60,
+    mode: "onsite",
+    location: "Zerodha HQ, JP Nagar 4th Phase, Bengaluru",
+    interviewer: "Nikhil & Core Infra Team",
+    notes: "Walk through matching engine trade-offs, memory footprint, and tests.",
+    status: "scheduled",
+  },
+  {
+    company: "Stripe",
+    eventType: "interview",
+    title: "Compensation & Final Wrap-Up Call",
+    roundType: "hr_final",
+    daysFromNow: 18,
+    hourUtc: 13,
+    minuteUtc: 0,
+    durationMinutes: 30,
+    mode: "phone",
+    location: "+91 80-6123-4567",
+    interviewer: "Neha Kulkarni (Recruiting Lead)",
+    notes: "Confirm level alignment, equity vesting, and target start date.",
+    status: "scheduled",
+  },
+
+  // Overdue / Past / Completed / Submitted / Cancelled
+  {
+    company: "Cloudflare",
+    eventType: "assessment",
+    title: "Async Concurrency Screening Test",
+    roundType: "aptitude",
+    daysFromNow: -1,
+    hourUtc: 10,
+    minuteUtc: 0,
+    durationMinutes: 45,
+    mode: "video",
+    platform: "Codility",
+    assessmentLink: "https://www.codility.com",
+    notes: "Overdue — follow up with recruiter to request a 24h extension link.",
+    status: "scheduled",
+  },
+  {
+    company: "Postman",
+    eventType: "interview",
+    title: "Hiring Manager Intro Call",
+    roundType: "screening",
+    daysFromNow: -2,
+    hourUtc: 11,
+    minuteUtc: 0,
+    durationMinutes: 30,
+    mode: "phone",
+    location: "+91 80-4555-7890",
+    interviewer: "Riya Sharma (Engineering Manager)",
+    notes: "Aligned well on API platform roadmap and TypeScript tooling experience.",
+    status: "completed",
+  },
+  {
+    company: "Atlassian",
+    eventType: "interview",
+    title: "Recruiter Intro Screen",
+    roundType: "screening",
+    daysFromNow: -3,
+    hourUtc: 9,
+    minuteUtc: 30,
+    durationMinutes: 30,
+    mode: "phone",
+    location: "+91 80-4000-1234",
+    interviewer: "Rohan Mehta (Talent Partner)",
+    notes: "Discussed role scope, hybrid expectations, and compensation band.",
+    status: "completed",
+  },
+  {
+    company: "Stripe",
+    eventType: "assessment",
+    title: "Payments Reconciliation Coding Task",
+    roundType: "coding_test",
+    daysFromNow: -5,
+    hourUtc: 19,
+    minuteUtc: 0,
+    durationMinutes: 60,
+    mode: "video",
+    platform: "LeetCode",
+    assessmentLink: "https://leetcode.com",
+    notes: "Completed all test cases with 18 minutes to spare.",
+    status: "submitted",
+  },
+  {
+    company: "Atlassian",
+    eventType: "interview",
+    title: "Values Interview (Rescheduled Slot)",
+    roundType: "behavioral",
+    daysFromNow: -6,
+    hourUtc: 12,
+    minuteUtc: 0,
+    durationMinutes: 45,
+    mode: "video",
+    meetingLink: "https://zoom.us/j/9876543210",
+    interviewer: "Sneha Iyer (Staff PM)",
+    notes: "Cancelled due to interviewer conflict — awaiting new calendar invite.",
+    status: "cancelled",
+  },
+  {
+    company: "Vercel",
+    eventType: "interview",
+    title: "Frontend Performance & Edge Caching",
+    roundType: "technical",
+    daysFromNow: -7,
+    hourUtc: 15,
+    minuteUtc: 0,
+    durationMinutes: 60,
+    mode: "video",
+    meetingLink: "https://meet.google.com/ver-tech-01",
+    interviewer: "Jordan Blake (Senior Engineer)",
+    notes: "Strong feedback on streaming SSR and CDN invalidation strategy.",
+    status: "completed",
+  },
+  {
+    company: "Linear",
+    eventType: "assessment",
+    title: "Mini Issue Board Prototype",
+    roundType: "take_home",
+    daysFromNow: -9,
+    hourUtc: 21,
+    minuteUtc: 0,
+    durationMinutes: 120,
+    mode: "video",
+    platform: "GitHub",
+    assessmentLink: "https://github.com/linear",
+    notes: "Submitted PR with keyboard navigation, drag-and-drop, and optimistic UI.",
+    status: "submitted",
+  },
+  {
+    company: "Razorpay",
+    eventType: "interview",
+    title: "Technical Round 2 — Concurrency & Queues",
+    roundType: "technical",
+    daysFromNow: -14,
+    hourUtc: 10,
+    minuteUtc: 30,
+    durationMinutes: 60,
+    mode: "video",
+    meetingLink: "https://meet.google.com/rzp-tech-02",
+    interviewer: "Arjun Menon (Staff SDE)",
+    notes: "Covered dead-letter queues, retry backoff, and Postgres advisory locks.",
+    status: "completed",
+  },
+  {
+    company: "Razorpay",
+    eventType: "assessment",
+    title: "Payment Retry Architecture Writeup",
+    roundType: "system_design",
+    daysFromNow: -19,
+    hourUtc: 17,
+    minuteUtc: 0,
+    durationMinutes: 120,
+    mode: "video",
+    platform: "Notion",
+    assessmentLink: "https://www.notion.so",
+    notes: "Submitted architecture doc with sequence diagrams and SLA budget.",
+    status: "completed",
+  },
+];
+
+async function upsertSeedInterviews(
+  userId: mongoose.Types.ObjectId,
+  applicationByCompany: Map<string, mongoose.Types.ObjectId>,
+) {
+  let createdCount = 0;
+  let updatedCount = 0;
+
+  for (const item of SEED_INTERVIEWS) {
+    const applicationId = applicationByCompany.get(item.company);
+    if (!applicationId) continue;
+
+    const payload = {
+      userId,
+      applicationId,
+      eventType: item.eventType,
+      title: item.title,
+      roundType: item.roundType,
+      scheduledAt: relativeInterviewDate(item),
+      durationMinutes: item.durationMinutes,
+      mode: item.mode,
+      meetingLink: item.meetingLink,
+      location: item.location,
+      interviewer: item.interviewer,
+      platform: item.platform,
+      assessmentLink: item.assessmentLink,
+      notes: item.notes,
+      status: item.status,
+    };
+
+    const existing = await InterviewModel.findOne({
+      userId,
+      applicationId,
+      title: item.title,
+    });
+
+    if (existing) {
+      existing.set(payload);
+      await existing.save();
+      updatedCount += 1;
+    } else {
+      await InterviewModel.create(payload);
+      createdCount += 1;
+    }
+  }
+
+  console.log(
+    `Interviews seeded: ${createdCount} created, ${updatedCount} updated (total ${SEED_INTERVIEWS.length}).`,
+  );
+}
+
 async function upsertSeedApplications(
   userId: mongoose.Types.ObjectId,
   resumeMap: Map<"v1" | "v2", mongoose.Types.ObjectId>,
 ) {
   let createdCount = 0;
   let updatedCount = 0;
+  const applicationByCompany = new Map<string, mongoose.Types.ObjectId>();
 
   for (const app of SEED_APPLICATIONS) {
     const resumeId = app.resumeKey ? (resumeMap.get(app.resumeKey) ?? null) : null;
@@ -764,9 +1264,11 @@ async function upsertSeedApplications(
     if (existing) {
       existing.set(payload);
       await existing.save();
+      applicationByCompany.set(app.company, existing._id);
       updatedCount += 1;
     } else {
-      await ApplicationModel.create(payload);
+      const created = await ApplicationModel.create(payload);
+      applicationByCompany.set(app.company, created._id);
       createdCount += 1;
     }
   }
@@ -774,6 +1276,8 @@ async function upsertSeedApplications(
   console.log(
     `Applications seeded: ${createdCount} created, ${updatedCount} updated (total ${SEED_APPLICATIONS.length}).`,
   );
+
+  return applicationByCompany;
 }
 
 async function seedDemoData() {
@@ -782,7 +1286,11 @@ async function seedDemoData() {
   try {
     const user = await upsertSeedUser();
     const resumeMap = await upsertSeedResumes(user._id);
-    await upsertSeedApplications(user._id, resumeMap);
+    const applicationByCompany = await upsertSeedApplications(
+      user._id,
+      resumeMap,
+    );
+    await upsertSeedInterviews(user._id, applicationByCompany);
   } finally {
     await disconnectDatabase();
   }

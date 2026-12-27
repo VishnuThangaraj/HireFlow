@@ -11,6 +11,10 @@ import {
   type IApplication,
   type IStatusHistoryEntry,
 } from "../applications/application.model.js";
+import {
+  getUpcomingInterviewsSnapshot,
+  type InterviewDto,
+} from "../interviews/interviews.service.js";
 
 export interface StatusCountItem {
   status: ApplicationStatus;
@@ -46,6 +50,8 @@ export interface DashboardOverviewDto {
   offerCount: number;
   responseRate: number;
   interviewRate: number;
+  upcomingInterviewsCount: number;
+  upcomingInterviews: InterviewDto[];
   countsByStatus: StatusCountItem[];
   countsByWorkType: Record<WorkType, number>;
   applicationsOverTime: TimelineBucketItem[];
@@ -94,27 +100,30 @@ function formatWeekLabel(date: Date): string {
 export async function getDashboardOverview(
   userId: string,
 ): Promise<DashboardOverviewDto> {
-  const docs = await ApplicationModel.find({
-    userId: new mongoose.Types.ObjectId(userId),
-  })
-    .select(
-      "company companyWebsite jobTitle workType status appliedDate statusHistory",
-    )
-    .lean<
-      Array<
-        Pick<
-          IApplication,
-          | "_id"
-          | "company"
-          | "companyWebsite"
-          | "jobTitle"
-          | "workType"
-          | "status"
-          | "appliedDate"
-          | "statusHistory"
+  const [docs, upcomingInterviewsSnapshot] = await Promise.all([
+    ApplicationModel.find({
+      userId: new mongoose.Types.ObjectId(userId),
+    })
+      .select(
+        "company companyWebsite jobTitle workType status appliedDate statusHistory",
+      )
+      .lean<
+        Array<
+          Pick<
+            IApplication,
+            | "_id"
+            | "company"
+            | "companyWebsite"
+            | "jobTitle"
+            | "workType"
+            | "status"
+            | "appliedDate"
+            | "statusHistory"
+          >
         >
-      >
-    >();
+      >(),
+    getUpcomingInterviewsSnapshot(userId, 5),
+  ]);
 
   const statusCountMap = new Map<ApplicationStatus, number>();
   for (const s of APPLICATION_STATUSES) {
@@ -251,6 +260,8 @@ export async function getDashboardOverview(
     offerCount,
     responseRate,
     interviewRate,
+    upcomingInterviewsCount: upcomingInterviewsSnapshot.count,
+    upcomingInterviews: upcomingInterviewsSnapshot.items,
     countsByStatus: APPLICATION_STATUSES.map((s) => ({
       status: s.key,
       label: s.label,

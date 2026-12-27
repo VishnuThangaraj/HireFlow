@@ -1,4 +1,5 @@
 import type { ApplicationStatus, WorkType } from "@hireflow/shared";
+import type { ScheduledInterview } from "@/modules/interviews/types/interview.types";
 
 export interface StatusCountItem {
   status: ApplicationStatus;
@@ -34,6 +35,8 @@ export interface DashboardOverview {
   offerCount: number;
   responseRate: number;
   interviewRate: number;
+  upcomingInterviewsCount: number;
+  upcomingInterviews: ScheduledInterview[];
   countsByStatus: StatusCountItem[];
   countsByWorkType: Record<WorkType, number>;
   applicationsOverTime: TimelineBucketItem[];

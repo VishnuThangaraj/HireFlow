@@ -6,6 +6,7 @@ import {
   type WorkType,
 } from "@hireflow/shared";
 import AppError from "../../common/errors/AppError.js";
+import { Interview } from "../interviews/interview.model.js";
 import { Resume, type IResume } from "../resumes/resume.model.js";
 import {
   Application,
@@ -415,6 +416,11 @@ export async function deleteApplication(
   if (!deleted) {
     throw new AppError("Job application not found", 404);
   }
+
+  await Interview.deleteMany({
+    userId: new mongoose.Types.ObjectId(userId),
+    applicationId: deleted._id,
+  });
 
   return { id: deleted._id.toString() };
 }
