@@ -1,10 +1,17 @@
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
-import type { ApplicationStatus, WorkType } from "@hireflow/shared";
+import type {
+  ApplicationStatus,
+  InterviewMode,
+  InterviewRoundType,
+  InterviewStatus,
+  WorkType,
+} from "@hireflow/shared";
 import { connectDatabase, disconnectDatabase } from "../config/database.js";
 import "../config/env.js";
 import { ApplicationModel } from "../modules/applications/application.model.js";
 import { UserModel } from "../modules/auth/user.model.js";
+import { InterviewModel } from "../modules/interviews/interview.model.js";
 import { ResumeModel } from "../modules/resumes/resume.model.js";
 
 const SALT_ROUNDS = 12;
@@ -719,12 +726,164 @@ async function upsertSeedResumes(userId: mongoose.Types.ObjectId) {
   return resumeMap;
 }
 
+interface SeedInterviewInput {
+  company: string;
+  title: string;
+  roundType: InterviewRoundType;
+  daysFromNow: number;
+  hourUtc: number;
+  minuteUtc?: number;
+  durationMinutes: number;
+  mode: InterviewMode;
+  meetingLink?: string;
+  location?: string;
+  interviewer?: string;
+  notes?: string;
+  status: InterviewStatus;
+}
+
+function relativeInterviewDate(
+  daysFromNow: number,
+  hourUtc: number,
+  minuteUtc = 0,
+): Date {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() + daysFromNow);
+  date.setUTCHours(hourUtc, minuteUtc, 0, 0);
+  return date;
+}
+
+const SEED_INTERVIEWS: readonly SeedInterviewInput[] = [
+  {
+    company: "Stripe",
+    title: "System Design — Distributed Ledger API",
+    roundType: "system_design",
+    daysFromNow: 0,
+    hourUtc: 18,
+    minuteUtc: 0,
+    durationMinutes: 60,
+    mode: "video",
+    meetingLink: "https://meet.google.com/abc-defg-hij",
+    interviewer: "Priya Nair (Staff Engineer)",
+    notes: "Focus on idempotency keys, partitioning, and webhook retry guarantees.",
+    status: "scheduled",
+  },
+  {
+    company: "Vercel",
+    title: "Final Culture & Leadership Chat",
+    roundType: "hr_final",
+    daysFromNow: 1,
+    hourUtc: 14,
+    minuteUtc: 30,
+    durationMinutes: 45,
+    mode: "video",
+    meetingLink: "https://zoom.us/j/1234567890",
+    interviewer: "Marcus Lee (VP of Engineering)",
+    notes: "Prepare questions on developer experience roadmap and team autonomy.",
+    status: "scheduled",
+  },
+  {
+    company: "Postman",
+    title: "Technical Deep Dive — API Runtime",
+    roundType: "technical",
+    daysFromNow: 3,
+    hourUtc: 10,
+    minuteUtc: 0,
+    durationMinutes: 60,
+    mode: "video",
+    meetingLink: "https://meet.google.com/xyz-uvwx-rst",
+    interviewer: "Karthik Rao (Senior SDE)",
+    notes: "Expect live TypeScript problem solving and async concurrency questions.",
+    status: "rescheduled",
+  },
+  {
+    company: "Linear",
+    title: "Product Engineering Pairing",
+    roundType: "technical",
+    daysFromNow: 6,
+    hourUtc: 16,
+    minuteUtc: 0,
+    durationMinutes: 90,
+    mode: "video",
+    meetingLink: "https://meet.google.com/lin-ear-pair",
+    interviewer: "Elena Gomez (Product Engineer)",
+    notes: "Local-first sync architecture and keyboard accessibility discussion.",
+    status: "scheduled",
+  },
+  {
+    company: "Atlassian",
+    title: "Recruiter Intro Screen",
+    roundType: "screening",
+    daysFromNow: -3,
+    hourUtc: 9,
+    minuteUtc: 30,
+    durationMinutes: 30,
+    mode: "phone",
+    location: "+91 80-4000-1234",
+    interviewer: "Rohan Mehta (Talent Partner)",
+    notes: "Discussed role scope, hybrid expectations, and compensation band.",
+    status: "completed",
+  },
+];
+
+async function upsertSeedInterviews(
+  userId: mongoose.Types.ObjectId,
+  applicationByCompany: Map<string, mongoose.Types.ObjectId>,
+) {
+  let createdCount = 0;
+  let updatedCount = 0;
+
+  for (const item of SEED_INTERVIEWS) {
+    const applicationId = applicationByCompany.get(item.company);
+    if (!applicationId) continue;
+
+    const payload = {
+      userId,
+      applicationId,
+      title: item.title,
+      roundType: item.roundType,
+      scheduledAt: relativeInterviewDate(
+        item.daysFromNow,
+        item.hourUtc,
+        item.minuteUtc ?? 0,
+      ),
+      durationMinutes: item.durationMinutes,
+      mode: item.mode,
+      meetingLink: item.meetingLink,
+      location: item.location,
+      interviewer: item.interviewer,
+      notes: item.notes,
+      status: item.status,
+    };
+
+    const existing = await InterviewModel.findOne({
+      userId,
+      applicationId,
+      title: item.title,
+    });
+
+    if (existing) {
+      existing.set(payload);
+      await existing.save();
+      updatedCount += 1;
+    } else {
+      await InterviewModel.create(payload);
+      createdCount += 1;
+    }
+  }
+
+  console.log(
+    `Interviews seeded: ${createdCount} created, ${updatedCount} updated (total ${SEED_INTERVIEWS.length}).`,
+  );
+}
+
 async function upsertSeedApplications(
   userId: mongoose.Types.ObjectId,
   resumeMap: Map<"v1" | "v2", mongoose.Types.ObjectId>,
 ) {
   let createdCount = 0;
   let updatedCount = 0;
+  const applicationByCompany = new Map<string, mongoose.Types.ObjectId>();
 
   for (const app of SEED_APPLICATIONS) {
     const resumeId = app.resumeKey ? (resumeMap.get(app.resumeKey) ?? null) : null;
@@ -764,9 +923,11 @@ async function upsertSeedApplications(
     if (existing) {
       existing.set(payload);
       await existing.save();
+      applicationByCompany.set(app.company, existing._id);
       updatedCount += 1;
     } else {
-      await ApplicationModel.create(payload);
+      const created = await ApplicationModel.create(payload);
+      applicationByCompany.set(app.company, created._id);
       createdCount += 1;
     }
   }
@@ -774,6 +935,8 @@ async function upsertSeedApplications(
   console.log(
     `Applications seeded: ${createdCount} created, ${updatedCount} updated (total ${SEED_APPLICATIONS.length}).`,
   );
+
+  return applicationByCompany;
 }
 
 async function seedDemoData() {
@@ -782,7 +945,11 @@ async function seedDemoData() {
   try {
     const user = await upsertSeedUser();
     const resumeMap = await upsertSeedResumes(user._id);
-    await upsertSeedApplications(user._id, resumeMap);
+    const applicationByCompany = await upsertSeedApplications(
+      user._id,
+      resumeMap,
+    );
+    await upsertSeedInterviews(user._id, applicationByCompany);
   } finally {
     await disconnectDatabase();
   }

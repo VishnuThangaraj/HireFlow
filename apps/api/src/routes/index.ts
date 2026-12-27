@@ -3,6 +3,7 @@ import env from "../config/env.js";
 import authRoutes from "../modules/auth/auth.routes.js";
 import applicationsRoutes from "../modules/applications/applications.routes.js";
 import dashboardRoutes from "../modules/dashboard/dashboard.routes.js";
+import interviewsRoutes from "../modules/interviews/interviews.routes.js";
 import resumesRoutes from "../modules/resumes/resumes.routes.js";
 
 const router: Router = Router();
@@ -25,6 +26,7 @@ router.get("/health", (_req, res) => {
 router.use("/auth", authRoutes);
 router.use("/applications", applicationsRoutes);
 router.use("/dashboard", dashboardRoutes);
+router.use("/interviews", interviewsRoutes);
 router.use("/resumes", resumesRoutes);
 
 export default router;

@@ -345,7 +345,7 @@ export function ResumesPage() {
     <div className="w-full px-4 sm:px-6 lg:px-8 py-7 space-y-6 max-w-7xl mx-auto">
       {/* Editorial Header */}
       <div className="space-y-3">
-        <div className="hf-eyebrow">04 / Resume Library</div>
+        <div className="hf-eyebrow">05 / Resume Library</div>
 
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
