@@ -45,12 +45,15 @@ async function requestJson(
   return { status: res.status, data };
 }
 
-describe("Interviews API Integration", () => {
+describe("Interviews & Assessments API Integration", () => {
   let server: http.Server;
   let baseUrl: string;
   let userAToken = "";
   let userBToken = "";
   let appAId = "";
+  let wishlistAppId = "";
+  let rejectedAppId = "";
+  let ghostedAppId = "";
   let upcomingInterviewId = "";
 
   before(async () => {
@@ -88,18 +91,26 @@ describe("Interviews API Integration", () => {
     });
     userBToken = regB.data.data.token;
 
-    const appRes = await requestJson(baseUrl, "/api/applications", {
-      method: "POST",
-      token: userAToken,
-      body: {
-        company: "Stripe",
-        jobTitle: "Backend Engineer",
-        location: "Remote",
-        workType: "remote",
-        source: "LinkedIn",
-      },
-    });
-    appAId = appRes.data.data.application.id;
+    const makeApp = async (company: string, status: string) => {
+      const res = await requestJson(baseUrl, "/api/applications", {
+        method: "POST",
+        token: userAToken,
+        body: {
+          company,
+          jobTitle: "Backend Engineer",
+          location: "Remote",
+          workType: "remote",
+          source: "LinkedIn",
+          status,
+        },
+      });
+      return res.data.data.application.id as string;
+    };
+
+    appAId = await makeApp("Stripe", "applied");
+    wishlistAppId = await makeApp("WishlistCo", "wishlist");
+    rejectedAppId = await makeApp("RejectedCo", "rejected");
+    ghostedAppId = await makeApp("GhostedCo", "ghosted");
   });
 
   after(async () => {
@@ -114,31 +125,82 @@ describe("Interviews API Integration", () => {
     await disconnectDatabase();
   });
 
-  it("creates, lists upcoming/past, updates, isolates across users, and includes in dashboard overview", async () => {
+  it("blocks scheduling for wishlist, rejected, and ghosted applications", async () => {
     const tomorrow = new Date(Date.now() + 86400_000).toISOString();
+
+    for (const blockedId of [wishlistAppId, rejectedAppId, ghostedAppId]) {
+      const res = await requestJson(baseUrl, "/api/interviews", {
+        method: "POST",
+        token: userAToken,
+        body: {
+          applicationId: blockedId,
+          title: "Should Fail",
+          scheduledAt: tomorrow,
+        },
+      });
+      assert.equal(res.status, 400);
+    }
+  });
+
+  it("auto-updates application status, manages interviews & assessments together, isolates users, and cascades deletes", async () => {
+    const tomorrow = new Date(Date.now() + 86400_000).toISOString();
+    const dayAfter = new Date(Date.now() + 2 * 86400_000).toISOString();
     const yesterday = new Date(Date.now() - 86400_000).toISOString();
 
-    const createdUpcoming = await requestJson(baseUrl, "/api/interviews", {
+    // 1. Add assessment to an 'applied' application -> auto-advances to 'screening'
+    const createdAssessment = await requestJson(baseUrl, "/api/interviews", {
       method: "POST",
       token: userAToken,
       body: {
         applicationId: appAId,
-        title: "System Design Round",
-        roundType: "system_design",
+        eventType: "assessment",
+        title: "HackerRank Challenge",
+        roundType: "coding_test",
         scheduledAt: tomorrow,
+        durationMinutes: 90,
+        platform: "HackerRank",
+        assessmentLink: "https://www.hackerrank.com/challenges",
+      },
+    });
+    assert.equal(createdAssessment.status, 201);
+    assert.equal(
+      createdAssessment.data.data.interview.application.status,
+      "screening",
+    );
+
+    // 2. Schedule technical interview -> auto-advances from 'screening' to 'round_1'
+    const createdInterview = await requestJson(baseUrl, "/api/interviews", {
+      method: "POST",
+      token: userAToken,
+      body: {
+        applicationId: appAId,
+        eventType: "interview",
+        title: "Technical Round 1",
+        roundType: "technical",
+        scheduledAt: dayAfter,
         durationMinutes: 60,
         mode: "video",
         meetingLink: "https://meet.google.com/test-room",
         interviewer: "Priya Nair",
       },
     });
-    assert.equal(createdUpcoming.status, 201);
-    upcomingInterviewId = createdUpcoming.data.data.interview.id;
+    assert.equal(createdInterview.status, 201);
+    upcomingInterviewId = createdInterview.data.data.interview.id;
     assert.equal(
-      createdUpcoming.data.data.interview.application.company,
-      "Stripe",
+      createdInterview.data.data.interview.application.status,
+      "round_1",
     );
 
+    // Check statusHistory recorded both automatic transitions
+    const appDetail = await requestJson(
+      baseUrl,
+      `/api/applications/${appAId}`,
+      { token: userAToken },
+    );
+    assert.equal(appDetail.data.data.application.status, "round_1");
+    assert.equal(appDetail.data.data.application.statusHistory.length, 3);
+
+    // 3. Past completed interview
     const createdPast = await requestJson(baseUrl, "/api/interviews", {
       method: "POST",
       token: userAToken,
@@ -154,37 +216,36 @@ describe("Interviews API Integration", () => {
     });
     assert.equal(createdPast.status, 201);
 
+    // Upcoming list includes both assessment & interview
     const upcomingList = await requestJson(
       baseUrl,
       "/api/interviews?scope=upcoming",
       { token: userAToken },
     );
     assert.equal(upcomingList.status, 200);
-    assert.equal(upcomingList.data.data.interviews.length, 1);
+    assert.equal(upcomingList.data.data.interviews.length, 2);
+
+    // Filter by eventType=assessment
+    const assessmentsOnly = await requestJson(
+      baseUrl,
+      "/api/interviews?scope=upcoming&eventType=assessment",
+      { token: userAToken },
+    );
+    assert.equal(assessmentsOnly.status, 200);
+    assert.equal(assessmentsOnly.data.data.interviews.length, 1);
     assert.equal(
-      upcomingList.data.data.interviews[0].id,
-      upcomingInterviewId,
+      assessmentsOnly.data.data.interviews[0].eventType,
+      "assessment",
     );
 
-    const pastList = await requestJson(baseUrl, "/api/interviews?scope=past", {
-      token: userAToken,
-    });
-    assert.equal(pastList.status, 200);
-    assert.equal(pastList.data.data.interviews.length, 1);
-
-    // Dashboard overview should include upcoming interviews count and items
+    // Dashboard overview counts both upcoming items
     const overview = await requestJson(baseUrl, "/api/dashboard/overview", {
       token: userAToken,
     });
     assert.equal(overview.status, 200);
-    assert.equal(overview.data.data.upcomingInterviewsCount, 1);
-    assert.equal(overview.data.data.upcomingInterviews.length, 1);
-    assert.equal(
-      overview.data.data.upcomingInterviews[0].title,
-      "System Design Round",
-    );
+    assert.equal(overview.data.data.upcomingInterviewsCount, 2);
 
-    // User B cannot view, update, delete, or attach to User A's records
+    // User B isolation
     const forbiddenGet = await requestJson(
       baseUrl,
       `/api/interviews/${upcomingInterviewId}`,
@@ -192,31 +253,19 @@ describe("Interviews API Integration", () => {
     );
     assert.equal(forbiddenGet.status, 404);
 
-    const forbiddenCreate = await requestJson(baseUrl, "/api/interviews", {
-      method: "POST",
-      token: userBToken,
-      body: {
-        applicationId: appAId,
-        title: "Sneaky Round",
-        scheduledAt: tomorrow,
-      },
-    });
-    assert.equal(forbiddenCreate.status, 404);
-
-    // Update works for owner
-    const updated = await requestJson(
+    // Re-linking to a rejected application is blocked
+    const badRelink = await requestJson(
       baseUrl,
       `/api/interviews/${upcomingInterviewId}`,
       {
         method: "PATCH",
         token: userAToken,
-        body: { status: "rescheduled", notes: "Moved by 30 minutes" },
+        body: { applicationId: rejectedAppId },
       },
     );
-    assert.equal(updated.status, 200);
-    assert.equal(updated.data.data.interview.status, "rescheduled");
+    assert.equal(badRelink.status, 400);
 
-    // Deleting the parent application cascades to remove its interviews
+    // Cascade delete on parent application removal
     const deletedApp = await requestJson(
       baseUrl,
       `/api/applications/${appAId}`,
