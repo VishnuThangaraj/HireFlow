@@ -3,6 +3,7 @@ import {
   CalendarClock,
   ChevronRight,
   Clock,
+  Code2,
   ExternalLink,
   MapPin,
   Phone,
@@ -19,7 +20,10 @@ import {
   formatDateTile,
   formatTimeRange,
 } from "../utils/interview-date.utils";
-import { InterviewRoundBadge } from "./InterviewBadge";
+import {
+  InterviewRoundBadge,
+  ScheduleEventTypeBadge,
+} from "./InterviewBadge";
 
 interface UpcomingInterviewsCardProps {
   interviews: ScheduledInterview[];
@@ -44,7 +48,7 @@ export function UpcomingInterviewsCard({
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h2 className="text-[15px] font-bold text-[#141413] dark:text-[#f2f0e8] truncate">
-                Upcoming Interviews
+                Upcoming Interviews &amp; Assessments
               </h2>
               {!isLoading && totalCount > 0 && (
                 <span className="font-mono-label text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#f5b700] dark:bg-[#f5c438] text-[#141413] border border-[#141413]/60">
@@ -53,7 +57,7 @@ export function UpcomingInterviewsCard({
               )}
             </div>
             <p className="text-[11px] text-[#5c5a54] dark:text-[#9e9b91] truncate">
-              Your next scheduled rounds across active applications
+              Your next scheduled calls, coding tests, and take-homes
             </p>
           </div>
         </div>
@@ -83,23 +87,23 @@ export function UpcomingInterviewsCard({
               <CalendarClock size={20} />
             </div>
             <p className="text-sm font-semibold text-[#141413] dark:text-[#f2f0e8]">
-              No upcoming interviews scheduled
+              No upcoming interviews or assessments
             </p>
             <p className="text-xs text-[#5c5a54] dark:text-[#9e9b91] max-w-sm mx-auto">
-              Add your next call or round to keep timing, meeting links, and
-              prep notes in one place.
+              Schedule your next round or assessment deadline to keep links,
+              timing, and prep notes together.
             </p>
             <div className="pt-1">
               {onScheduleClick ? (
                 <Button variant="secondary-blue" size="xs" onClick={onScheduleClick}>
                   <Plus size={13} />
-                  <span>Schedule interview</span>
+                  <span>Schedule interview / assessment</span>
                 </Button>
               ) : (
                 <Button variant="secondary-blue" size="xs" asChild>
                   <Link to="/interviews">
                     <Plus size={13} />
-                    <span>Schedule interview</span>
+                    <span>Schedule interview / assessment</span>
                   </Link>
                 </Button>
               )}
@@ -108,11 +112,15 @@ export function UpcomingInterviewsCard({
         ) : (
           <div className="divide-y divide-[#141413]/10 dark:divide-[#e5e1d5]/10">
             {interviews.map((item) => {
+              const isAssessment = item.eventType === "assessment";
               const tile = formatDateTile(item.scheduledAt);
               const countdown = formatCountdownLabel(
                 item.scheduledAt,
                 item.durationMinutes,
               );
+              const actionLink = isAssessment
+                ? item.assessmentLink
+                : item.meetingLink;
               const ModeIcon =
                 item.mode === "video"
                   ? Video
@@ -132,17 +140,19 @@ export function UpcomingInterviewsCard({
                         "w-13 h-14 rounded-xl border-[1.5px] flex flex-col items-center justify-center shrink-0 leading-none",
                         countdown.isUrgent
                           ? "bg-[#f5b700] dark:bg-[#f5c438] text-[#141413] border-[#141413] dark:border-[#e5e1d5] shadow-[2px_2px_0_0_#141413] dark:shadow-[2px_2px_0_0_#070809]"
-                          : "bg-[#f6f4ed] dark:bg-[#181a1f] text-[#141413] dark:text-[#f2f0e8] border-[#141413]/25 dark:border-[#e5e1d5]/25",
+                          : isAssessment
+                            ? "bg-violet-500/12 dark:bg-violet-500/15 text-violet-950 dark:text-violet-200 border-violet-500/35"
+                            : "bg-[#f6f4ed] dark:bg-[#181a1f] text-[#141413] dark:text-[#f2f0e8] border-[#141413]/25 dark:border-[#e5e1d5]/25",
                       )}
                     >
                       <span className="font-mono-label text-[9px] font-bold uppercase tracking-wider opacity-80">
-                        {tile.month}
+                        {isAssessment ? "DUE" : tile.month}
                       </span>
                       <span className="text-lg font-bold mt-0.5 tabular-nums">
                         {tile.day}
                       </span>
                       <span className="font-mono-label text-[9px] uppercase opacity-75">
-                        {tile.weekday}
+                        {isAssessment ? tile.month : tile.weekday}
                       </span>
                     </div>
 
@@ -154,6 +164,10 @@ export function UpcomingInterviewsCard({
                         >
                           {item.title}
                         </Link>
+                        <ScheduleEventTypeBadge
+                          eventType={item.eventType}
+                          size="xs"
+                        />
                         <InterviewRoundBadge roundType={item.roundType} size="xs" />
                       </div>
 
@@ -179,10 +193,19 @@ export function UpcomingInterviewsCard({
                             item.durationMinutes,
                           )}
                         </span>
-                        <span className="inline-flex items-center gap-1">
-                          <ModeIcon size={11} />
-                          {INTERVIEW_MODE_LABELS[item.mode]}
-                        </span>
+                        {isAssessment ? (
+                          item.platform && (
+                            <span className="inline-flex items-center gap-1">
+                              <Code2 size={11} />
+                              {item.platform}
+                            </span>
+                          )
+                        ) : (
+                          <span className="inline-flex items-center gap-1">
+                            <ModeIcon size={11} />
+                            {INTERVIEW_MODE_LABELS[item.mode]}
+                          </span>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -199,15 +222,15 @@ export function UpcomingInterviewsCard({
                       {countdown.label}
                     </span>
 
-                    {item.meetingLink && (
+                    {actionLink && (
                       <Button variant="secondary-blue" size="xs" asChild>
                         <a
-                          href={item.meetingLink}
+                          href={actionLink}
                           target="_blank"
                           rel="noopener noreferrer"
                         >
                           <ExternalLink size={12} />
-                          <span>Join</span>
+                          <span>{isAssessment ? "Open" : "Join"}</span>
                         </a>
                       </Button>
                     )}

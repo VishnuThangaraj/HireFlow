@@ -27,6 +27,7 @@ export function useCreateInterview() {
       interviewsApi.create(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: INTERVIEWS_KEYS.all });
+      queryClient.invalidateQueries({ queryKey: ["applications"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });
@@ -46,6 +47,7 @@ export function useUpdateInterview() {
     onSuccess: (updated) => {
       queryClient.setQueryData(INTERVIEWS_KEYS.detail(updated.id), updated);
       queryClient.invalidateQueries({ queryKey: INTERVIEWS_KEYS.all });
+      queryClient.invalidateQueries({ queryKey: ["applications"] });
       queryClient.invalidateQueries({ queryKey: ["dashboard"] });
     },
   });

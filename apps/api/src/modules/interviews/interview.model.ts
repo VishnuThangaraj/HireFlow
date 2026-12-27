@@ -3,16 +3,19 @@ import {
   INTERVIEW_DEFAULT_DURATION_MINUTES,
   INTERVIEW_MODE_KEYS,
   INTERVIEW_ROUND_TYPE_KEYS,
+  SCHEDULE_EVENT_TYPE_KEYS,
   SCHEDULED_INTERVIEW_STATUS_KEYS,
   type InterviewMode,
   type InterviewRoundType,
   type InterviewStatus,
+  type ScheduleEventType,
 } from "@hireflow/shared";
 
 export interface IInterview extends Document {
   _id: mongoose.Types.ObjectId;
   userId: mongoose.Types.ObjectId;
   applicationId: mongoose.Types.ObjectId;
+  eventType: ScheduleEventType;
   title: string;
   roundType: InterviewRoundType;
   scheduledAt: Date;
@@ -21,6 +24,8 @@ export interface IInterview extends Document {
   meetingLink?: string;
   location?: string;
   interviewer?: string;
+  platform?: string;
+  assessmentLink?: string;
   notes?: string;
   status: InterviewStatus;
   createdAt: Date;
@@ -39,6 +44,13 @@ const interviewSchema = new Schema<IInterview>(
       type: Schema.Types.ObjectId,
       ref: "Application",
       required: true,
+      index: true,
+    },
+    eventType: {
+      type: String,
+      enum: SCHEDULE_EVENT_TYPE_KEYS,
+      required: true,
+      default: "interview",
       index: true,
     },
     title: {
@@ -86,6 +98,16 @@ const interviewSchema = new Schema<IInterview>(
       trim: true,
       maxlength: 160,
     },
+    platform: {
+      type: String,
+      trim: true,
+      maxlength: 120,
+    },
+    assessmentLink: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+    },
     notes: {
       type: String,
       trim: true,
@@ -105,6 +127,7 @@ const interviewSchema = new Schema<IInterview>(
 );
 
 interviewSchema.index({ userId: 1, scheduledAt: 1 });
+interviewSchema.index({ userId: 1, eventType: 1, scheduledAt: 1 });
 interviewSchema.index({ userId: 1, status: 1, scheduledAt: 1 });
 interviewSchema.index({ userId: 1, applicationId: 1, scheduledAt: 1 });
 

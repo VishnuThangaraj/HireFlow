@@ -1,10 +1,17 @@
 import mongoose, { type FilterQuery } from "mongoose";
 import {
+  ACTIVE_SCHEDULE_STATUS_KEYS,
+  APPLICATION_STATUS_MAP,
+  getInterviewRoundTypeMeta,
+  getSuggestedApplicationStatus,
+  isActiveScheduleStatus,
+  isApplicationSchedulable,
   isValidInterviewStatus,
   type ApplicationStatus,
   type InterviewMode,
   type InterviewRoundType,
   type InterviewStatus,
+  type ScheduleEventType,
   type WorkType,
 } from "@hireflow/shared";
 import AppError from "../../common/errors/AppError.js";
@@ -34,6 +41,7 @@ export interface InterviewDto {
   userId: string;
   applicationId: string;
   application: InterviewApplicationSummary | null;
+  eventType: ScheduleEventType;
   title: string;
   roundType: InterviewRoundType;
   scheduledAt: string;
@@ -42,6 +50,8 @@ export interface InterviewDto {
   meetingLink: string;
   location: string;
   interviewer: string;
+  platform: string;
+  assessmentLink: string;
   notes: string;
   status: InterviewStatus;
   createdAt: string;
@@ -89,6 +99,7 @@ export function serializeInterview(doc: IInterview): InterviewDto {
     userId: doc.userId.toString(),
     applicationId,
     application,
+    eventType: doc.eventType ?? "interview",
     title: doc.title,
     roundType: doc.roundType,
     scheduledAt: new Date(doc.scheduledAt).toISOString(),
@@ -97,6 +108,8 @@ export function serializeInterview(doc: IInterview): InterviewDto {
     meetingLink: doc.meetingLink ?? "",
     location: doc.location ?? "",
     interviewer: doc.interviewer ?? "",
+    platform: doc.platform ?? "",
+    assessmentLink: doc.assessmentLink ?? "",
     notes: doc.notes ?? "",
     status: doc.status,
     createdAt: new Date(doc.createdAt).toISOString(),
@@ -104,20 +117,54 @@ export function serializeInterview(doc: IInterview): InterviewDto {
   };
 }
 
-async function resolveOwnedApplicationId(
+async function resolveSchedulableOwnedApplication(
   userId: string,
   applicationId: string,
-): Promise<mongoose.Types.ObjectId> {
+): Promise<IApplication> {
   const application = await Application.findOne({
     _id: applicationId,
     userId: new mongoose.Types.ObjectId(userId),
-  }).select("_id");
+  });
 
   if (!application) {
     throw new AppError("Linked job application not found", 404);
   }
 
-  return application._id;
+  if (!isApplicationSchedulable(application.status)) {
+    const label =
+      APPLICATION_STATUS_MAP[application.status]?.label ?? application.status;
+    throw new AppError(
+      `Cannot schedule an interview or assessment for an application in "${label}" status`,
+      400,
+    );
+  }
+
+  return application;
+}
+
+function formatHistoryDate(date: Date): string {
+  return date.toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "UTC",
+  });
+}
+
+function buildScheduledHistoryNote(
+  eventType: ScheduleEventType,
+  roundType: InterviewRoundType,
+  title: string,
+  scheduledAt: Date,
+): string {
+  const roundLabel = getInterviewRoundTypeMeta(roundType)?.label ?? roundType;
+  const formatted = `${formatHistoryDate(scheduledAt)} UTC`;
+  if (eventType === "assessment") {
+    return `Scheduled ${roundLabel} assessment: "${title}" (due ${formatted})`;
+  }
+  return `Scheduled ${roundLabel} interview: "${title}" (${formatted})`;
 }
 
 export async function listInterviews(
@@ -130,6 +177,10 @@ export async function listInterviews(
 
   if (query.applicationId) {
     filter.applicationId = new mongoose.Types.ObjectId(query.applicationId);
+  }
+
+  if (query.eventType) {
+    filter.eventType = query.eventType;
   }
 
   if (query.roundType) {
@@ -162,12 +213,12 @@ export async function listInterviews(
   if (query.scope === "upcoming") {
     filter.scheduledAt = { $gte: now };
     if (!filter.status) {
-      filter.status = { $in: ["scheduled", "rescheduled"] };
+      filter.status = { $in: [...ACTIVE_SCHEDULE_STATUS_KEYS] };
     }
   } else if (query.scope === "past") {
     filter.$or = [
       { scheduledAt: { $lt: now } },
-      { status: { $in: ["completed", "cancelled"] } },
+      { status: { $in: ["submitted", "completed", "cancelled"] } },
     ];
   }
 
@@ -185,6 +236,7 @@ export async function listInterviews(
       return (
         item.title.toLowerCase().includes(q) ||
         item.interviewer.toLowerCase().includes(q) ||
+        item.platform.toLowerCase().includes(q) ||
         item.location.toLowerCase().includes(q) ||
         item.notes.toLowerCase().includes(q) ||
         (item.application?.company.toLowerCase().includes(q) ?? false) ||
@@ -203,7 +255,7 @@ export async function getUpcomingInterviewsSnapshot(
   const filter: FilterQuery<IInterview> = {
     userId: new mongoose.Types.ObjectId(userId),
     scheduledAt: { $gte: new Date() },
-    status: { $in: ["scheduled", "rescheduled"] },
+    status: { $in: [...ACTIVE_SCHEDULE_STATUS_KEYS] },
   };
 
   const [count, docs] = await Promise.all([
@@ -230,7 +282,7 @@ export async function getInterviewById(
   }).populate("applicationId", APPLICATION_POPULATE_FIELDS);
 
   if (!doc) {
-    throw new AppError("Scheduled interview not found", 404);
+    throw new AppError("Scheduled item not found", 404);
   }
 
   return serializeInterview(doc);
@@ -240,25 +292,73 @@ export async function createInterview(
   userId: string,
   input: CreateInterviewInput,
 ): Promise<InterviewDto> {
-  const ownedApplicationId = await resolveOwnedApplicationId(
+  const application = await resolveSchedulableOwnedApplication(
     userId,
     input.applicationId,
   );
 
+  const eventType: ScheduleEventType = input.eventType ?? "interview";
+  const scheduledAt = new Date(input.scheduledAt);
+  const status: InterviewStatus = input.status ?? "scheduled";
+
+  // Determine target application status when scheduling an active interview/assessment
+  let targetAppStatus: ApplicationStatus | null = null;
+  if (input.applicationStatus === "") {
+    targetAppStatus = null;
+  } else if (input.applicationStatus) {
+    if (!isApplicationSchedulable(input.applicationStatus)) {
+      const label =
+        APPLICATION_STATUS_MAP[input.applicationStatus]?.label ??
+        input.applicationStatus;
+      throw new AppError(
+        `Cannot move application to "${label}" when scheduling`,
+        400,
+      );
+    }
+    targetAppStatus = input.applicationStatus;
+  } else if (isActiveScheduleStatus(status)) {
+    targetAppStatus = getSuggestedApplicationStatus(
+      application.status,
+      eventType,
+      input.roundType,
+    );
+  }
+
   const doc = await Interview.create({
     userId: new mongoose.Types.ObjectId(userId),
-    applicationId: ownedApplicationId,
+    applicationId: application._id,
+    eventType,
     title: input.title,
     roundType: input.roundType,
-    scheduledAt: new Date(input.scheduledAt),
+    scheduledAt,
     durationMinutes: input.durationMinutes,
     mode: input.mode,
     meetingLink: input.meetingLink || undefined,
     location: input.location || undefined,
     interviewer: input.interviewer || undefined,
+    platform: input.platform || undefined,
+    assessmentLink: input.assessmentLink || undefined,
     notes: input.notes || undefined,
-    status: input.status,
+    status,
   });
+
+  if (targetAppStatus && targetAppStatus !== application.status) {
+    const previousStatus = application.status;
+    application.status = targetAppStatus;
+    application.statusHistory.push({
+      _id: new mongoose.Types.ObjectId(),
+      fromStatus: previousStatus,
+      toStatus: targetAppStatus,
+      note: buildScheduledHistoryNote(
+        eventType,
+        input.roundType,
+        input.title,
+        scheduledAt,
+      ),
+      changedAt: new Date(),
+    });
+    await application.save();
+  }
 
   await doc.populate("applicationId", APPLICATION_POPULATE_FIELDS);
   return serializeInterview(doc);
@@ -275,15 +375,21 @@ export async function updateInterview(
   });
 
   if (!doc) {
-    throw new AppError("Scheduled interview not found", 404);
+    throw new AppError("Scheduled item not found", 404);
   }
 
-  if (input.applicationId !== undefined) {
-    doc.applicationId = await resolveOwnedApplicationId(
+  if (
+    input.applicationId !== undefined &&
+    input.applicationId !== doc.applicationId.toString()
+  ) {
+    const newApp = await resolveSchedulableOwnedApplication(
       userId,
       input.applicationId,
     );
+    doc.applicationId = newApp._id;
   }
+
+  if (input.eventType !== undefined) doc.eventType = input.eventType;
   if (input.title !== undefined) doc.title = input.title;
   if (input.roundType !== undefined) doc.roundType = input.roundType;
   if (input.scheduledAt !== undefined) {
@@ -301,6 +407,12 @@ export async function updateInterview(
   }
   if (input.interviewer !== undefined) {
     doc.interviewer = input.interviewer || undefined;
+  }
+  if (input.platform !== undefined) {
+    doc.platform = input.platform || undefined;
+  }
+  if (input.assessmentLink !== undefined) {
+    doc.assessmentLink = input.assessmentLink || undefined;
   }
   if (input.notes !== undefined) doc.notes = input.notes || undefined;
   if (input.status !== undefined) doc.status = input.status;
@@ -320,7 +432,7 @@ export async function deleteInterview(
   });
 
   if (!deleted) {
-    throw new AppError("Scheduled interview not found", 404);
+    throw new AppError("Scheduled item not found", 404);
   }
 
   return { id: deleted._id.toString() };

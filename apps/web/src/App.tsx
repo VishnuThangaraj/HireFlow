@@ -63,6 +63,10 @@ export function App() {
             />
             <Route path="/board" element={<BoardPage />} />
             <Route path="/interviews" element={<InterviewsPage />} />
+            <Route
+              path="/assessments"
+              element={<Navigate to="/interviews?type=assessment" replace />}
+            />
             <Route path="/resumes" element={<ResumesPage />} />
             <Route path="/profile" element={<ProfilePage />} />
           </Route>

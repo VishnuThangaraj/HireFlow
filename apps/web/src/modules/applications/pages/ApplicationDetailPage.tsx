@@ -8,6 +8,7 @@ import {
   CalendarClock,
   Check,
   Clock,
+  Code2,
   Copy,
   Download,
   ExternalLink,
@@ -30,6 +31,8 @@ import {
   INTERVIEW_MODE_LABELS,
   WORK_TYPE_LABELS,
   getStatusMeta,
+  isActiveScheduleStatus,
+  isApplicationSchedulable,
   type ApplicationStatus,
 } from "@hireflow/shared";
 import {
@@ -52,6 +55,7 @@ import {
 import {
   InterviewRoundBadge,
   InterviewStatusBadge,
+  ScheduleEventTypeBadge,
 } from "@/modules/interviews/components/InterviewBadge";
 import { InterviewModal } from "@/modules/interviews/components/InterviewModal";
 import type { ScheduledInterview } from "@/modules/interviews/types/interview.types";
@@ -253,6 +257,8 @@ export function ApplicationDetailPage() {
     return sortTimelineNewestFirst ? diff : -diff;
   });
 
+  const canSchedule = isApplicationSchedulable(application.status);
+
   return (
     <div className="w-full px-4 sm:px-6 lg:px-8 py-7 max-w-6xl mx-auto space-y-6">
       {/* Breadcrumb & Actions */}
@@ -269,13 +275,19 @@ export function ApplicationDetailPage() {
           <Button
             variant="secondary-blue"
             size="sm"
+            disabled={!canSchedule}
+            title={
+              canSchedule
+                ? "Schedule an interview or assessment"
+                : `Cannot schedule while status is ${getStatusMeta(application.status).label}`
+            }
             onClick={() => {
               setEditingInterview(null);
               setIsInterviewModalOpen(true);
             }}
           >
             <CalendarClock size={14} />
-            <span>Schedule interview</span>
+            <span>Schedule</span>
           </Button>
           <Button variant="secondary" size="sm" asChild>
             <Link
@@ -653,7 +665,7 @@ export function ApplicationDetailPage() {
           </section>
         </div>
 
-        {/* Right: Update Status Form & Scheduled Interviews */}
+        {/* Right: Update Status Form & Scheduled Interviews / Assessments */}
         <div className="lg:col-span-5 min-w-0 space-y-6">
           <section className="bg-[#ffffff] dark:bg-[#1b1d22] rounded-[14px] border-[1.5px] border-[#141413]/80 dark:border-[#e5e1d5]/30 p-6 shadow-[3px_3px_0_0_#141413] dark:shadow-[3px_3px_0_0_#070809]">
             <div className="flex items-center justify-between gap-3 mb-4">
@@ -663,10 +675,10 @@ export function ApplicationDetailPage() {
                 </div>
                 <div className="min-w-0">
                   <h2 className="text-base font-bold text-[#141413] dark:text-[#f2f0e8] truncate">
-                    Scheduled Interviews
+                    Interviews &amp; Assessments
                   </h2>
                   <p className="font-mono-label text-[11px] text-[#5c5a54] dark:text-[#9e9b91]">
-                    {appInterviews.length} round
+                    {appInterviews.length} item
                     {appInterviews.length === 1 ? "" : "s"}
                   </p>
                 </div>
@@ -675,6 +687,12 @@ export function ApplicationDetailPage() {
               <Button
                 variant="secondary"
                 size="xs"
+                disabled={!canSchedule}
+                title={
+                  canSchedule
+                    ? "Schedule interview or assessment"
+                    : `Move out of ${getStatusMeta(application.status).label} to schedule`
+                }
                 onClick={() => {
                   setEditingInterview(null);
                   setIsInterviewModalOpen(true);
@@ -685,21 +703,32 @@ export function ApplicationDetailPage() {
               </Button>
             </div>
 
+            {!canSchedule && (
+              <p className="text-[11px] text-[#5c5a54] dark:text-[#9e9b91] bg-[#f6f4ed] dark:bg-[#181a1f] border border-[#141413]/12 dark:border-[#e5e1d5]/12 rounded-lg px-3 py-2 mb-3">
+                Scheduling is disabled for{" "}
+                <strong>{getStatusMeta(application.status).label}</strong>{" "}
+                applications. Move to an active stage to schedule an interview
+                or assessment.
+              </p>
+            )}
+
             {appInterviews.length === 0 ? (
               <p className="text-xs text-[#5c5a54] dark:text-[#9e9b91] italic">
-                No interviews scheduled for this role yet.
+                No interviews or assessments scheduled for this role yet.
               </p>
             ) : (
               <div className="space-y-3">
                 {appInterviews.map((item) => {
+                  const isAssessment = item.eventType === "assessment";
                   const tile = formatDateTile(item.scheduledAt);
                   const countdown = formatCountdownLabel(
                     item.scheduledAt,
                     item.durationMinutes,
                   );
-                  const isActive =
-                    item.status === "scheduled" ||
-                    item.status === "rescheduled";
+                  const isActive = isActiveScheduleStatus(item.status);
+                  const actionLink = isAssessment
+                    ? item.assessmentLink
+                    : item.meetingLink;
                   const ModeIcon =
                     item.mode === "video"
                       ? Video
@@ -710,12 +739,16 @@ export function ApplicationDetailPage() {
                   return (
                     <div
                       key={item.id}
-                      className="rounded-xl bg-[#f6f4ed] dark:bg-[#181a1f] border-[1.5px] border-[#141413]/15 dark:border-[#e5e1d5]/15 p-3.5 space-y-2.5"
+                      className={`rounded-xl bg-[#f6f4ed] dark:bg-[#181a1f] border-[1.5px] border-[#141413]/15 dark:border-[#e5e1d5]/15 border-l-4 ${
+                        isAssessment
+                          ? "border-l-violet-600 dark:border-l-violet-400"
+                          : "border-l-[#f5b700] dark:border-l-[#f5c438]"
+                      } p-3.5 space-y-2.5`}
                     >
                       <div className="flex items-start gap-3">
                         <div className="w-11 h-12 rounded-lg bg-[#ffffff] dark:bg-[#1b1d22] border border-[#141413]/25 dark:border-[#e5e1d5]/25 flex flex-col items-center justify-center shrink-0 leading-none">
                           <span className="font-mono-label text-[9px] uppercase text-[#5c5a54] dark:text-[#9e9b91]">
-                            {tile.month}
+                            {isAssessment ? "DUE" : tile.month}
                           </span>
                           <span className="text-base font-bold text-[#141413] dark:text-[#f2f0e8] mt-0.5 tabular-nums">
                             {tile.day}
@@ -726,12 +759,17 @@ export function ApplicationDetailPage() {
                             {item.title}
                           </p>
                           <div className="flex flex-wrap items-center gap-1.5">
+                            <ScheduleEventTypeBadge
+                              eventType={item.eventType}
+                              size="xs"
+                            />
                             <InterviewRoundBadge
                               roundType={item.roundType}
                               size="xs"
                             />
                             <InterviewStatusBadge
                               status={item.status}
+                              eventType={item.eventType}
                               size="xs"
                             />
                           </div>
@@ -747,10 +785,19 @@ export function ApplicationDetailPage() {
                           )}{" "}
                           ({formatDuration(item.durationMinutes)})
                         </span>
-                        <span className="inline-flex items-center gap-1">
-                          <ModeIcon size={11} />
-                          {INTERVIEW_MODE_LABELS[item.mode]}
-                        </span>
+                        {isAssessment ? (
+                          item.platform && (
+                            <span className="inline-flex items-center gap-1">
+                              <Code2 size={11} />
+                              {item.platform}
+                            </span>
+                          )
+                        ) : (
+                          <span className="inline-flex items-center gap-1">
+                            <ModeIcon size={11} />
+                            {INTERVIEW_MODE_LABELS[item.mode]}
+                          </span>
+                        )}
                         {isActive && countdown.label && (
                           <span className="font-mono-label font-semibold text-[#5c4300] dark:text-[#f5c438]">
                             • {countdown.label}
@@ -760,15 +807,15 @@ export function ApplicationDetailPage() {
 
                       <div className="flex items-center justify-between pt-2 border-t border-[#141413]/10 dark:border-[#e5e1d5]/10">
                         <div>
-                          {item.meetingLink && isActive && (
+                          {actionLink && isActive && (
                             <Button variant="secondary-blue" size="xs" asChild>
                               <a
-                                href={item.meetingLink}
+                                href={actionLink}
                                 target="_blank"
                                 rel="noopener noreferrer"
                               >
                                 <ExternalLink size={12} />
-                                <span>Join</span>
+                                <span>{isAssessment ? "Open" : "Join"}</span>
                               </a>
                             </Button>
                           )}
@@ -889,7 +936,11 @@ export function ApplicationDetailPage() {
         onClose={() => setDeleteInterviewTarget(null)}
         onConfirm={handleConfirmDeleteInterview}
         isLoading={deleteInterviewMutation.isPending}
-        title="Delete scheduled interview?"
+        title={
+          deleteInterviewTarget?.eventType === "assessment"
+            ? "Delete assessment?"
+            : "Delete scheduled interview?"
+        }
         description={
           deleteInterviewTarget
             ? `This will permanently remove "${deleteInterviewTarget.title}" from your schedule.`

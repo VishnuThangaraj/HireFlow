@@ -4,6 +4,7 @@ import type {
   InterviewRoundType,
   InterviewScope,
   InterviewStatus,
+  ScheduleEventType,
   WorkType,
 } from "@hireflow/shared";
 
@@ -22,6 +23,7 @@ export interface ScheduledInterview {
   userId: string;
   applicationId: string;
   application: InterviewApplicationSummary | null;
+  eventType: ScheduleEventType;
   title: string;
   roundType: InterviewRoundType;
   scheduledAt: string;
@@ -30,6 +32,8 @@ export interface ScheduledInterview {
   meetingLink?: string;
   location?: string;
   interviewer?: string;
+  platform?: string;
+  assessmentLink?: string;
   notes?: string;
   status: InterviewStatus;
   createdAt: string;
@@ -38,6 +42,7 @@ export interface ScheduledInterview {
 
 export interface InterviewFilters {
   scope?: InterviewScope;
+  eventType?: ScheduleEventType | "";
   status?: string;
   roundType?: InterviewRoundType | "";
   mode?: InterviewMode | "";
@@ -47,16 +52,22 @@ export interface InterviewFilters {
 
 export interface CreateInterviewPayload {
   applicationId: string;
+  eventType: ScheduleEventType;
   title: string;
   roundType: InterviewRoundType;
   scheduledAt: string;
   durationMinutes: number;
-  mode: InterviewMode;
+  mode?: InterviewMode;
   meetingLink?: string;
   location?: string;
   interviewer?: string;
+  platform?: string;
+  assessmentLink?: string;
   notes?: string;
   status?: InterviewStatus;
+  applicationStatus?: ApplicationStatus | "";
 }
 
-export type UpdateInterviewPayload = Partial<CreateInterviewPayload>;
+export type UpdateInterviewPayload = Partial<
+  Omit<CreateInterviewPayload, "applicationStatus">
+>;

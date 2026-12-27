@@ -24,7 +24,7 @@ const NAV_LINKS = [
   { id: "dashboard", label: "Overview", to: "/dashboard", icon: LayoutDashboard },
   { id: "applications", label: "Applications", to: "/applications", icon: Briefcase },
   { id: "board", label: "Kanban Board", to: "/board", icon: Columns3 },
-  { id: "interviews", label: "Interviews", to: "/interviews", icon: CalendarClock },
+  { id: "interviews", label: "Schedule", to: "/interviews", icon: CalendarClock },
   { id: "resumes", label: "Resumes", to: "/resumes", icon: FileText },
 ];
 

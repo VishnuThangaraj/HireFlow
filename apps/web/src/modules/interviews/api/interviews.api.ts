@@ -11,6 +11,7 @@ export const interviewsApi = {
   async list(filters: InterviewFilters = {}): Promise<ScheduledInterview[]> {
     const params: Record<string, string> = {};
     if (filters.scope) params.scope = filters.scope;
+    if (filters.eventType) params.eventType = filters.eventType;
     if (filters.status) params.status = filters.status;
     if (filters.roundType) params.roundType = filters.roundType;
     if (filters.mode) params.mode = filters.mode;
