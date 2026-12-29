@@ -27,7 +27,7 @@
 
 </div>
 
-**HireFlow** is a full-stack, neo-editorial job application workspace built for clarity across every stage of your job search. Track roles from **Wishlist** to **Selected** with automatic timestamped `statusHistory`, switch seamlessly between a **drag-and-drop Kanban board** and a **virtualized filterable table**, manage versioned **resumes via Cloudinary**, monitor **8-week submission velocity**, and keep pipelines clean with **opt-in 6-month auto-ghosting**.
+**HireFlow** is a full-stack, neo-editorial job application workspace built for clarity across every stage of your job search. Track roles from **Wishlist** to **Selected** with automatic timestamped `statusHistory`, schedule and manage **interviews & assessments together** with automatic pipeline status sync, switch seamlessly between a **drag-and-drop Kanban board** and a **virtualized filterable table**, manage versioned **resumes via Cloudinary**, monitor **8-week submission velocity**, and keep pipelines clean with **opt-in 6-month auto-ghosting**.
 
 ---
 
@@ -41,10 +41,11 @@
 
 | Module | What It Delivers |
 | :--- | :--- |
-| **Pipeline Overview & Telemetry** | KPI summary strip (`Total`, `Active`, `Response Rate`, `Offers & Selected`), interactive 12-stage distribution chart, 8-week velocity bars, work-type breakdown, and a live recent activity log (`/dashboard`, `/activity`). |
+| **Pipeline Overview & Telemetry** | KPI summary strip (`Total`, `Active`, `Response Rate`, `Offers & Selected`), interactive 12-stage distribution chart, 8-week velocity bars, work-type breakdown, **Upcoming Interviews & Assessments** preview card, and a live recent activity log (`/dashboard`, `/activity`). |
+| **Interviews & Assessments Schedule** | Unified `/interviews` hub (with `/assessments` redirect) for managing both **interviews** (`screening`, `technical`, `system_design`, `behavioral`, `hr_final`, `assignment`) and **assessments** (`coding_test`, `take_home`, `aptitude`, `case_study`, `portfolio_review`) across `Today`, `Tomorrow`, `This Week`, `Later Upcoming`, and `Past & Completed` groups. Includes live countdowns, overdue alerts, platform suggestions (`HackerRank`, `LeetCode`, `CodeSignal`, `Codility`, `GitHub`, `Notion`), quick `Join` / `Open` / `Done` / `Submitted` actions, **automatic forward-moving application status sync**, and scheduling guards that block `wishlist`, `rejected`, and `ghosted` applications. |
 | **Virtualized Applications Ledger** | High-performance `@tanstack/react-virtual` table with debounced search, status/work-type/date-range filters, multi-field sorting, inline status updates, and smart company domain favicon resolution with ATS fallback. |
 | **Drag-and-Drop Kanban Board** | Interactive `@dnd-kit/core` board spanning all 12 statuses, stage-group quick filters (`Planned`, `Active`, `Interview`, `Offer / Selected`, `Closed`), expandable full-height mode, and instant stage transition modals. |
-| **Flow Timeline & Rich Detail View** | Chronological `statusHistory` timeline showing stage durations, pipeline days, upcoming stage shortcuts, inline notes editing, job & post links (`jobLink`, `postLink`), compensation, and linked resume version. |
+| **Flow Timeline & Rich Detail View** | Chronological `statusHistory` timeline showing stage durations, pipeline days, upcoming stage shortcuts, embedded **Interviews & Assessments** panel, inline notes editing with overflow wrapping, job/post/cover letter links (`jobLink`, `postLink`, `coverLetterLink`), one-click **Copy JD** button, compensation, and linked resume version. |
 | **Resume Vault & Stream Proxy** | Virtualized resume manager supporting `.pdf`, `.doc`, `.docx`, `.txt`, and `.rtf` (up to `10 MB`) backed by Cloudinary, with usage tracking, rename, delete protection, and authenticated file streaming (`/api/resumes/:id/file`). |
 | **Quick Search (`⌘K` / `Ctrl+K`)** | Global command modal to jump straight to any application by company, role, or location from anywhere in the workspace. |
 | **Three-Mode Theme & Profile** | Zero-flash **Paper** (`#f6f4ed`), **Graphite** (`#131417`), and **System** themes, profile avatar uploads (`JPG/PNG/WEBP`), password rotation, and an animated hanging demo-credentials card (`VITE_EMAIL` / `VITE_PASSWORD`). |
@@ -102,9 +103,9 @@ All pipeline statuses, labels, stage groupings, and semantic colors live in a si
 HireFlow/
 ├── apps/
 │   ├── api/                 # Express 5 REST API, Mongoose, Cron, Tests
-│   └── web/                 # React 19 + Vite 8 + Tailwind v4 SPA
+│   └── web/                 # React 19 + Vite 8 + Tailwind v4 SPA + Dockerfile
 ├── packages/
-│   └── shared/              # @hireflow/shared statuses & constants
+│   └── shared/              # @hireflow/shared statuses, constants & interviews
 ├── docs/
 │   ├── assets/              # Animated README SVG visuals
 │   └── implementation-plan.md
@@ -123,7 +124,7 @@ HireFlow/
 | **Frontend** | React 19, Vite 8, TypeScript, Tailwind CSS v4, React Router v7, TanStack Query v5, TanStack Virtual, React Hook Form + Zod, Zustand, `@dnd-kit/core`, Lucide Icons |
 | **Backend** | Node.js, Express 5, TypeScript, Zod v4, `bcryptjs`, `jsonwebtoken`, `helmet`, `cookie-parser`, `multer`, `node-cron` |
 | **Data & Media** | MongoDB + Mongoose 8, Cloudinary SDK v2 |
-| **Shared** | `@hireflow/shared` (`statuses.ts`, `constants.ts`) |
+| **Shared** | `@hireflow/shared` (`statuses.ts`, `constants.ts`, `interviews.ts`) |
 
 </td>
 </tr>
@@ -213,16 +214,16 @@ pnpm dev
 | `pnpm test` | Backend | Run unit & integration test suites sequentially (`tsx --test`) |
 | `pnpm lint` | Frontend | Run ESLint across `@hireflow/web` |
 | `pnpm db:seed` | Database | Upsert admin user from `ADMIN_*` env vars |
-| `pnpm db:seed:demo` | Database | Seed demo user (`connect@vishnuthangaraj.in`), sample resumes, and realistic applications |
+| `pnpm db:seed:demo` | Database | Seed demo user (`connect@vishnuthangaraj.in`), sample resumes, 13 realistic applications, and 26 interviews & assessments |
 
-> **Test Coverage (`apps/api/tests/`)**: Includes unit suites (`statuses.test.ts`, `applications.validation.test.ts`) and integration suites (`api.test.ts`, `resumes.test.ts`, `profile-image.test.ts`, `autoGhosting.test.ts`).
+> **Test Coverage (`apps/api/tests/`)**: Includes unit suites (`statuses.test.ts`, `applications.validation.test.ts`, `interviews.validation.test.ts`) and integration suites (`api.test.ts`, `interviews.test.ts`, `resumes.test.ts`, `profile-image.test.ts`, `autoGhosting.test.ts`).
 
 ## 06 / API Reference
 
 Base URL: `http://localhost:4000/api` — Protected routes authenticate via an `httpOnly` cookie (`hireflow_token`) or `Authorization: Bearer <token>`, enforcing strict per-user resource isolation.
 
 <details open>
-<summary><strong>Endpoints Overview (Health, Auth &amp; Profile, Applications, Resumes, Dashboard)</strong></summary>
+<summary><strong>Endpoints Overview (Health, Auth &amp; Profile, Applications, Interviews &amp; Assessments, Resumes, Dashboard)</strong></summary>
 
 <br />
 
@@ -252,7 +253,16 @@ Base URL: `http://localhost:4000/api` — Protected routes authenticate via an `
 | `GET` | `/api/applications/:id` | Protected | Fetch single application with full `statusHistory` |
 | `PATCH` | `/api/applications/:id` | Protected | Update metadata & record history if `status` changed |
 | `PATCH` | `/api/applications/:id/status` | Protected | Transition `status` with optional `note` & `changedAt` |
-| `DELETE` | `/api/applications/:id` | Protected | Permanently delete application |
+| `DELETE` | `/api/applications/:id` | Protected | Permanently delete application and cascade-delete its linked interviews & assessments |
+
+#### Interviews & Assessments (`/api/interviews`)
+| Method | Endpoint | Auth | Description |
+| :--- | :--- | :-: | :--- |
+| `GET` | `/api/interviews` | Protected | List scheduled interviews & assessments (`scope`: `upcoming`/`past`/`all`, `eventType`: `interview`/`assessment`, `status`, `roundType`, `mode`, `applicationId`, `search`) |
+| `POST` | `/api/interviews` | Protected | Create interview or assessment, auto-advance linked application status (with optional `applicationStatus` override or `""` to keep current), and block `wishlist`/`rejected`/`ghosted` roles |
+| `GET` | `/api/interviews/:id` | Protected | Fetch single interview or assessment with populated application summary |
+| `PATCH` | `/api/interviews/:id` | Protected | Update timing, links, platform, notes, status (`scheduled`, `in_progress`, `rescheduled`, `submitted`, `completed`, `cancelled`), or re-link to an eligible application |
+| `DELETE` | `/api/interviews/:id` | Protected | Permanently delete scheduled interview or assessment |
 
 #### Resumes (`/api/resumes`)
 | Method | Endpoint | Auth | Description |
@@ -266,7 +276,7 @@ Base URL: `http://localhost:4000/api` — Protected routes authenticate via an `
 #### Dashboard (`/api/dashboard`)
 | Method | Endpoint | Auth | Description |
 | :--- | :--- | :-: | :--- |
-| `GET` | `/api/dashboard/overview` | Protected | Totals, active count, status & work-type counts, response/interview rates, 8-week velocity |
+| `GET` | `/api/dashboard/overview` | Protected | Totals, active count, status & work-type counts, response/interview rates, 8-week velocity, `upcomingInterviewsCount`, and top 5 `upcomingInterviews` |
 | `GET` | `/api/dashboard/activity` | Protected | Chronological feed of recent pipeline status transitions |
 
 </details>
@@ -274,6 +284,7 @@ Base URL: `http://localhost:4000/api` — Protected routes authenticate via an `
 ## 07 / Deployment & License
 
 - **Vercel Monorepo Deployment**: [`vercel.json`](vercel.json) configures multi-service deployment for `@hireflow/api` (`apps/api/src/app.ts`) and `@hireflow/web` (`apps/web/dist`), routing `/api` and `/api/(.*)` to the Express service and all client routes to the SPA entrypoint.
+- **Docker (Web)**: [`apps/web/Dockerfile`](apps/web/Dockerfile) provides a multi-stage `node:22-alpine` → `nginx:alpine` build for serving the SPA with `VITE_SERVER_URL` build-arg support and client-side routing fallback.
 - **License**: Licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** — see [`LICENSE`](LICENSE) for full terms.
 
 <div align="center">
